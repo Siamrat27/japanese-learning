@@ -24,7 +24,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState<string[]>(Array(OTP_LEN).fill(""));
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(params.get("error") === "disabled" ? "บัญชีนี้ถูกระงับ" : null);
+  const [error, setError] = useState<string | null>(
+    params.get("error") === "disabled"
+      ? "บัญชีนี้ถูกระงับ"
+      : params.get("error") === "link"
+        ? "ลิงก์หมดอายุหรือเปิดคนละเบราว์เซอร์ — กรุณาขอรหัสใหม่แล้วกรอกรหัส 6 หลักแทน"
+        : null,
+  );
   const [cooldown, setCooldown] = useState(0);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -38,6 +44,24 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     router.replace(next);
     router.refresh();
   };
+
+  // ถ้า user กดลิงก์ในอีเมลจากแท็บอื่น (เบราว์เซอร์เดียวกัน) → แท็บนี้ login ตามอัตโนมัติ
+  useEffect(() => {
+    if (step !== "otp") return;
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") done();
+    });
+    const onFocus = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) done();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      sub.subscription.unsubscribe();
+      window.removeEventListener("focus", onFocus);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   async function sendOtp(e?: React.FormEvent) {
     e?.preventDefault();
@@ -114,7 +138,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <h1 className="text-2xl font-extrabold">{mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}</h1>
         <p className="mt-1 text-sm text-muted">
           {step === "otp"
-            ? `ส่งรหัส ${OTP_LEN} หลักไปที่ ${email} แล้ว`
+            ? `ส่งอีเมลไปที่ ${email} แล้ว — กรอกรหัส ${OTP_LEN} หลัก หรือกดลิงก์ในอีเมล (เปิดในเบราว์เซอร์นี้)`
             : step === "password"
               ? "เข้าสู่ระบบด้วยรหัสผ่าน"
               : "ใช้อีเมล รับรหัส OTP — ไม่ต้องจำรหัสผ่าน"}
