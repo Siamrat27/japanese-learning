@@ -38,7 +38,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Navbar />
         <main>{children}</main>
         <footer className="container-x py-10 text-center text-xs text-muted">
-          <span className="jp">頑張って！</span> · Nihongo Go © {new Date().getFullYear()}
+          <span className="jp">頑張って！</span> · Nihongo Go © {new Date().getFullYear()} ·{" "}
+          <a href="/privacy" className="hover:text-primary">ความเป็นส่วนตัว</a> ·{" "}
+          <a href="/terms" className="hover:text-primary">ข้อกำหนด</a>
         </footer>
       </body>
     </html>
