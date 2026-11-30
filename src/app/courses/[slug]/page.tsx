@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BookOpen, Clock, Target } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { KIND_META, LEVEL_LABEL, type Course, type OutlineItem } from "@/lib/types";
+import { KIND_META, LEVEL_LABEL, activitiesLabel, type Course, type OutlineItem } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 import { EnrollButtons } from "./enroll-buttons";
 
@@ -16,7 +16,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ s
   if (!course) notFound();
 
   const [{ data: outline }, enr, cart] = await Promise.all([
-    supabase.rpc("course_outline", { p_course: course.id }),
+    supabase.rpc("course_outline_v2", { p_course: course.id }),
     user
       ? supabase.from("enrollments").select("progress,status").eq("course_id", course.id).eq("user_id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -60,7 +60,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ s
                 <span className="text-xl">{KIND_META[l.kind].emoji}</span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{l.title}</div>
-                  <div className="text-xs text-muted">{KIND_META[l.kind].label}</div>
+                  <div className="truncate text-xs text-muted">{activitiesLabel(l.kind, l.activities ?? [])}</div>
                 </div>
                 <span className="chip-muted">+{l.xp} XP</span>
               </li>
@@ -74,7 +74,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ s
             <div className="text-3xl font-extrabold text-primary">{formatPrice(course.price, course.currency)}</div>
             <ul className="my-5 space-y-2.5 text-sm">
               <li className="flex items-center gap-2">
-                <BookOpen className="h-4 w-4 text-primary" /> {lessons.length} บทเรียน
+                <BookOpen className="h-4 w-4 text-primary" /> {lessons.length} บทเรียน · {lessons.reduce((n, l) => n + (l.activities?.length || 1), 0)} กิจกรรม
               </li>
               <li className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-primary" /> รวม {totalXp} XP

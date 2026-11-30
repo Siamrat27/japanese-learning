@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { KIND_META, type Course, type Lesson } from "@/lib/types";
+import { KIND_META, activitiesLabel, toSections, type Course, type Lesson } from "@/lib/types";
 import { CourseForm } from "../course-form";
 import { DeleteCourseButton, LessonRowActions } from "./row-actions";
 
@@ -11,10 +11,10 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
   const supabase = await createClient();
   const [{ data: course }, { data: lessons }] = await Promise.all([
     supabase.from("courses").select("*").eq("id", id).maybeSingle<Course>(),
-    supabase.from("lessons").select("id,title,kind,xp,position").eq("course_id", id).order("position"),
+    supabase.from("lessons").select("id,title,kind,xp,position,content").eq("course_id", id).order("position"),
   ]);
   if (!course) notFound();
-  const list = (lessons ?? []) as Omit<Lesson, "content" | "course_id">[];
+  const list = (lessons ?? []) as Omit<Lesson, "course_id">[];
   const hasExam = list.some((l) => l.kind === "final_exam");
 
   return (
@@ -40,7 +40,14 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">บทเรียน ({list.length})</h2>
+          <div>
+            <h2 className="text-lg font-bold">บทเรียน ({list.length} part)</h2>
+            {list.length > 0 && (
+              <p className="text-xs text-muted">
+                ผ่าน 1 part = ความคืบหน้าเพิ่ม {Math.round((100 / list.length) * 10) / 10}% · ระบบคำนวณให้อัตโนมัติ
+              </p>
+            )}
+          </div>
           <Link href={`/admin/courses/${id}/lessons/new`} className="btn-primary btn-sm">
             <Plus className="h-3.5 w-3.5" /> เพิ่มบทเรียน
           </Link>
@@ -58,7 +65,7 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
               <Link href={`/admin/courses/${id}/lessons/${l.id}`} className="min-w-0 flex-1 hover:text-primary">
                 <div className="truncate font-medium">{l.title}</div>
                 <div className="text-xs text-muted">
-                  {KIND_META[l.kind].label} · {l.xp} XP
+                  {activitiesLabel(l.kind, toSections(l.kind, l.content).map((s) => s.type))} · {l.xp} XP
                 </div>
               </Link>
               <LessonRowActions id={l.id} courseId={id} first={i === 0} last={i === list.length - 1} />

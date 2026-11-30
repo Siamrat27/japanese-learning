@@ -76,8 +76,10 @@ export async function saveLesson(_: ActionState, fd: FormData): Promise<ActionSt
   const id = String(fd.get("id") ?? "");
   const course_id = String(fd.get("course_id") ?? "");
   const title = String(fd.get("title") ?? "").trim();
-  const kind = String(fd.get("kind") ?? "flashcards") as LessonKind;
+  const kind = String(fd.get("kind") ?? "mixed") as LessonKind;
   if (!title) return { error: "กรุณาใส่ชื่อบทเรียน" };
+  if (!["mixed", "final_exam", "flashcards", "multiple_choice", "typing", "matching", "fill_blank"].includes(kind))
+    return { error: "ชนิดบทเรียนไม่ถูกต้อง" };
 
   let content: unknown;
   try {
@@ -85,6 +87,9 @@ export async function saveLesson(_: ActionState, fd: FormData): Promise<ActionSt
   } catch {
     return { error: "Content ไม่ใช่ JSON ที่ถูกต้อง" };
   }
+  const c = content as { sections?: unknown[]; questions?: unknown[] };
+  if (kind === "mixed" && !c?.sections?.length) return { error: "เพิ่มกิจกรรมอย่างน้อย 1 อย่าง" };
+  if (kind === "final_exam" && !c?.questions?.length) return { error: "เพิ่มข้อสอบอย่างน้อย 1 ข้อ" };
 
   const row = {
     course_id,

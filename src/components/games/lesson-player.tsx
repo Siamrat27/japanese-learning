@@ -2,15 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type {
-  FillBlankContent,
-  FinalExamContent,
-  FlashcardsContent,
-  Lesson,
-  MatchingContent,
-  MultipleChoiceContent,
-  TypingContent,
-} from "@/lib/types";
+import { KIND_META, toSections, type FinalExamContent, type Lesson, type Section } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { completeLesson, type ExamResult } from "@/lib/actions/learn";
 import { ProgressBar } from "../progress";
 import { Stars } from "../stars";
@@ -58,32 +51,99 @@ export function LessonPlayer({
 
   if (done) return <ResultScreen done={done} xp={lesson.xp} passScore={passScore} backHref={backHref} nextHref={nextHref} onRetry={retry} />;
 
-  const c = lesson.content;
-  const props = { onFinish: finishLesson };
-  switch (lesson.kind) {
-    case "flashcards":
-      return <Flashcards key={round} content={c as FlashcardsContent} {...props} />;
-    case "multiple_choice":
-      return <MultipleChoice key={round} content={c as MultipleChoiceContent} {...props} />;
-    case "typing":
-      return <Typing key={round} content={c as TypingContent} {...props} />;
-    case "matching":
-      return <Matching key={round} content={c as MatchingContent} {...props} />;
-    case "fill_blank":
-      return <FillBlank key={round} content={c as FillBlankContent} {...props} />;
-    case "final_exam":
-      return (
-        <FinalExam
-          key={round}
-          lessonId={lesson.id}
-          content={c as FinalExamContent}
-          passScore={passScore}
-          onResult={(r) => {
-            setDone("error" in r ? { kind: "error", error: r.error } : { kind: "exam", result: r });
-            router.refresh();
+  if (lesson.kind === "final_exam")
+    return (
+      <FinalExam
+        key={round}
+        lessonId={lesson.id}
+        content={lesson.content as FinalExamContent}
+        passScore={passScore}
+        onResult={(r) => {
+          setDone("error" in r ? { kind: "error", error: r.error } : { kind: "exam", result: r });
+          router.refresh();
+        }}
+      />
+    );
+
+  // บทเรียนทั่วไป (mixed หรือแบบเก่า 1 กิจกรรม) → เล่นทีละกิจกรรมตามลำดับ
+  return <SectionsPlayer key={round} sections={toSections(lesson.kind, lesson.content)} onFinish={finishLesson} />;
+}
+
+/** เล่นกิจกรรมใน part ตามลำดับ · คะแนน part = ค่าเฉลี่ยของทุกกิจกรรม */
+function SectionsPlayer({ sections, onFinish }: { sections: Section[]; onFinish: (score: number) => void }) {
+  const [i, setI] = useState(0);
+  const [scores, setScores] = useState<number[]>([]);
+  const [between, setBetween] = useState(false); // หน้าคั่นระหว่างกิจกรรม
+
+  if (sections.length === 0) return <div className="card p-8 text-center text-muted">บทเรียนนี้ยังไม่มีเนื้อหา</div>;
+
+  const finishSection = (score: number) => {
+    const all = [...scores, score];
+    setScores(all);
+    if (i + 1 >= sections.length) onFinish(Math.round(all.reduce((a, b) => a + b, 0) / all.length));
+    else setBetween(true);
+  };
+
+  const s = sections[i];
+  const multi = sections.length > 1;
+
+  if (between) {
+    const nextS = sections[i + 1];
+    return (
+      <div className="card anim-pop p-8 text-center">
+        <div className="text-5xl">✨</div>
+        <h2 className="mt-3 text-xl font-bold">{KIND_META[s.type].label} เสร็จแล้ว</h2>
+        <p className="mt-1 text-sm text-muted">
+          กิจกรรมถัดไป ({i + 2}/{sections.length}): {KIND_META[nextS.type].emoji} {KIND_META[nextS.type].label}
+        </p>
+        <button
+          autoFocus
+          onClick={() => {
+            setI(i + 1);
+            setBetween(false);
           }}
-        />
-      );
+          className="btn-primary mt-6 px-8"
+        >
+          ไปต่อ →
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {multi && (
+        <div className="mb-4 flex items-center gap-2 overflow-x-auto text-xs">
+          {sections.map((x, k) => (
+            <span
+              key={k}
+              className={cn(
+                "whitespace-nowrap rounded-full px-2.5 py-1 font-medium",
+                k === i ? "bg-primary text-primary-fg" : k < i ? "bg-good/15 text-good" : "bg-bg-2 text-muted",
+              )}
+            >
+              {k < i ? "✓" : KIND_META[x.type].emoji} {KIND_META[x.type].label}
+            </span>
+          ))}
+        </div>
+      )}
+      <Activity key={i} section={s} onFinish={finishSection} />
+    </div>
+  );
+}
+
+function Activity({ section: s, onFinish }: { section: Section; onFinish: (score: number) => void }) {
+  switch (s.type) {
+    case "flashcards":
+      return <Flashcards content={s} onFinish={onFinish} />;
+    case "multiple_choice":
+      return <MultipleChoice content={s} onFinish={onFinish} />;
+    case "typing":
+      return <Typing content={s} onFinish={onFinish} />;
+    case "matching":
+      return <Matching content={s} onFinish={onFinish} />;
+    case "fill_blank":
+      return <FillBlank content={s} onFinish={onFinish} />;
   }
 }
 

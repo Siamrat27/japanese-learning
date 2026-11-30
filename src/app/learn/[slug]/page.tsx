@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Check, Lock, Play } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { KIND_META, LEVEL_LABEL, type Course, type Lesson } from "@/lib/types";
+import { KIND_META, LEVEL_LABEL, activitiesLabel, toSections, type Course, type Lesson } from "@/lib/types";
 import { ProgressRing } from "@/components/progress";
 import { Stars } from "@/components/stars";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ export default async function LearnCoursePage({ params }: { params: Promise<{ sl
 
   const [{ data: enr }, { data: lessons }, { data: lp }] = await Promise.all([
     supabase.from("enrollments").select("progress,status").eq("user_id", user.id).eq("course_id", course.id).maybeSingle(),
-    supabase.from("lessons").select("id,position,title,kind,xp,course_id").eq("course_id", course.id).order("position"),
+    supabase.from("lessons").select("id,position,title,kind,xp,course_id,content").eq("course_id", course.id).order("position"),
     supabase.from("lesson_progress").select("lesson_id,best_score,completed").eq("user_id", user.id).eq("course_id", course.id),
   ]);
 
@@ -36,7 +36,7 @@ export default async function LearnCoursePage({ params }: { params: Promise<{ sl
     );
   }
 
-  const list = (lessons ?? []) as Omit<Lesson, "content">[];
+  const list = (lessons ?? []) as Lesson[];
   const progressMap = new Map((lp ?? []).map((p) => [p.lesson_id, p]));
   const unlocked = computeUnlocks(list, progressMap, isAdmin);
   const progress = enr?.progress ?? 0;
@@ -95,7 +95,7 @@ export default async function LearnCoursePage({ params }: { params: Promise<{ sl
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{l.title}</div>
                   <div className="text-xs text-muted">
-                    {KIND_META[l.kind].label} · +{l.xp} XP
+                    {activitiesLabel(l.kind, toSections(l.kind, l.content).map((s) => s.type))} · +{l.xp} XP
                   </div>
                 </div>
                 {p &&
