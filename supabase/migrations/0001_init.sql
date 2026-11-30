@@ -167,7 +167,7 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 
 create or replace function public.touch_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin new.updated_at = now(); return new; end $$;
 
 drop trigger if exists t_profiles_touch on public.profiles;
@@ -216,7 +216,7 @@ create trigger t_profiles_guard before update on public.profiles
 
 -- โครงคอร์สแบบ public (ชื่อบท/ชนิด) — ไม่เปิดเผย content
 create or replace function public.course_outline(p_course uuid)
-returns table (id uuid, position int, title text, kind lesson_kind, xp int)
+returns table (id uuid, "position" int, title text, kind lesson_kind, xp int)
 language sql stable security definer set search_path = public as $$
   select l.id, l.position, l.title, l.kind, l.xp
   from public.lessons l
@@ -469,3 +469,13 @@ language sql stable security definer set search_path = public as $$
   group by l.course_id;
 $$;
 grant execute on function public.course_lesson_counts() to anon, authenticated;
+
+-- =====================================================================
+-- hardening: ปิดไม่ให้ guest/user เรียก function ภายในผ่าน API ตรงๆ
+-- =====================================================================
+revoke execute on function public.handle_new_user() from anon, authenticated, public;
+revoke execute on function public.guard_profile_update() from anon, authenticated, public;
+revoke execute on function public.enroll_free(uuid) from anon, public;
+revoke execute on function public.checkout_cart() from anon, public;
+revoke execute on function public.complete_lesson(uuid, int) from anon, public;
+revoke execute on function public.submit_exam(uuid, jsonb) from anon, public;
