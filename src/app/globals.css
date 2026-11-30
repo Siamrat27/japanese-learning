@@ -5,6 +5,8 @@
    ค่าถูกตั้งจาก profiles.theme ของ user (หรือ localStorage สำหรับ guest)
    ------------------------------------------------------------------ */
 :root {
+  --font-noto-thai: "Noto Sans Thai";
+  --font-noto-jp: "Noto Sans JP";
   --bg: #fbf8f6;
   --bg-2: #f3eee9;
   --card: #ffffff;

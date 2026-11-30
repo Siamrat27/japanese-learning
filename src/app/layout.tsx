@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Noto_Sans_JP, Noto_Sans_Thai } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/navbar";
 import { getSession } from "@/lib/auth";
 
-const thai = Noto_Sans_Thai({ subsets: ["thai", "latin"], variable: "--font-noto-thai", weight: ["400", "500", "600", "700", "800"] });
-const jp = Noto_Sans_JP({ subsets: ["latin"], variable: "--font-noto-jp", weight: ["400", "500", "700", "800"], preload: false });
+// โหลดฟอนต์จาก Google Fonts ตอน runtime (ไม่ดึงตอน build → build ไม่พังเมื่อเน็ต/Google มีปัญหา)
+const FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap";
 
 export const metadata: Metadata = {
   title: { default: "Nihongo Go — เรียนภาษาญี่ปุ่น", template: "%s · Nihongo Go" },
@@ -25,11 +25,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-accent={theme.accent}
       data-mode={theme.mode}
       data-user={profile ? "1" : "0"}
-      className={`${thai.variable} ${jp.variable}`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link rel="stylesheet" href={FONTS_URL} />
       </head>
       <body className="font-sans">
         <Navbar />
