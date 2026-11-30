@@ -28,7 +28,7 @@ export default async function CartPage() {
       {items.length === 0 ? (
         <div className="card grid place-items-center gap-3 p-12 text-center">
           <ShoppingBag className="h-10 w-10 text-muted" />
-          <p className="text-muted">ตะกร้าว่างเปล่า</p>
+          <p className="text-muted">ยังไม่มีคอร์สในตะกร้า</p>
           <Link href="/" className="btn-primary">
             เลือกคอร์ส
           </Link>

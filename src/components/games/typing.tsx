@@ -67,11 +67,11 @@ export function Typing({ content, onFinish }: { content: TypingContent; onFinish
           spellCheck={false}
         />
         {q.hint && result === null && (
-          <button type="button" onClick={() => setHint(true)} className="btn-ghost" title="ใบ้ (ได้คะแนนครึ่งเดียว)">
+          <button type="button" onClick={() => setHint(true)} className="btn-ghost" title="ดูคำใบ้ (ข้อนี้จะได้คะแนนครึ่งเดียว)">
             <Lightbulb className="h-4 w-4" />
           </button>
         )}
-        {result === null && <button className="btn-primary">ตรวจ</button>}
+        {result === null && <button className="btn-primary">ตรวจคำตอบ</button>}
       </form>
       {result !== null && <Feedback ok={result} answer={q.answer} onNext={next} />}
     </div>

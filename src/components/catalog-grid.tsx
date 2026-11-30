@@ -39,7 +39,7 @@ export function CatalogGrid({ courses }: { courses: (CourseCardData & { descript
         </div>
       </div>
       {list.length === 0 ? (
-        <div className="card p-10 text-center text-muted">ไม่พบคอร์ส 🍃</div>
+        <div className="card p-10 text-center text-muted">ไม่พบคอร์สที่ค้นหา</div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((c) => (

@@ -41,7 +41,7 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
     <div className="container-x max-w-2xl py-6">
       <div className="mb-4 flex items-center justify-between text-sm">
         <Link href={`/learn/${slug}`} className="text-muted hover:text-primary">
-          ✕ ออก
+          ✕ ออกจากบทเรียน
         </Link>
         <span className="font-semibold text-muted">
           {course.emoji} {course.title} · บทที่ {idx + 1}/{list.length}

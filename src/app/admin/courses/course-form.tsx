@@ -14,14 +14,14 @@ export function CourseForm({ course }: { course?: Course }) {
       </div>
       <div>
         <label className="label">Slug (URL)</label>
-        <input className="input" name="slug" defaultValue={course?.slug} placeholder="auto จากชื่อ" />
+        <input className="input" name="slug" defaultValue={course?.slug} placeholder="เว้นว่างเพื่อสร้างจากชื่อคอร์ส" />
       </div>
       <div>
         <label className="label">Emoji</label>
         <input className="input" name="emoji" defaultValue={course?.emoji ?? "🌸"} />
       </div>
       <div className="sm:col-span-2">
-        <label className="label">คำโปรย</label>
+        <label className="label">คำอธิบายสั้น</label>
         <input className="input" name="subtitle" defaultValue={course?.subtitle ?? ""} />
       </div>
       <div className="sm:col-span-2">
@@ -43,7 +43,7 @@ export function CourseForm({ course }: { course?: Course }) {
         <input className="input" name="tags" defaultValue={course?.tags?.join(", ")} />
       </div>
       <div>
-        <label className="label">ราคา (THB) — 0 = ฟรี</label>
+        <label className="label">ราคา (บาท) · ใส่ 0 = ฟรี</label>
         <input className="input" name="price" type="number" min={0} step="0.01" defaultValue={course?.price ?? 0} />
       </div>
       <div>
@@ -56,7 +56,7 @@ export function CourseForm({ course }: { course?: Course }) {
       </div>
       <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2">
         <input type="checkbox" name="is_published" defaultChecked={course?.is_published} className="h-4 w-4 accent-[var(--primary)]" />
-        เผยแพร่ (ผู้ใช้มองเห็น)
+        เผยแพร่ให้ผู้ใช้เห็น
       </label>
       <div className="flex items-center gap-3 sm:col-span-2">
         <button className="btn-primary" disabled={pending}>

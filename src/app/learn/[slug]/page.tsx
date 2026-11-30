@@ -56,7 +56,7 @@ export default async function LearnCoursePage({ params }: { params: Promise<{ sl
             </span>
             <h1 className="mt-2 text-2xl font-extrabold">{course.title}</h1>
             <p className="text-sm text-muted">
-              ⭐ {earnedXp} XP · {progress === 100 ? "🎉 เรียนจบคอร์สแล้ว!" : `ผ่าน Final Exam ≥ ${course.pass_score}% เพื่อจบคอร์ส`}
+              ⭐ {earnedXp} XP · {progress === 100 ? "🎉 คุณเรียนจบคอร์สนี้แล้ว" : `สอบ Final Exam ให้ได้ ${course.pass_score}% ขึ้นไปเพื่อจบคอร์ส`}
             </p>
           </div>
           {nextLesson && (
@@ -95,7 +95,7 @@ export default async function LearnCoursePage({ params }: { params: Promise<{ sl
                   <div className="truncate font-semibold">{l.title}</div>
                   <div className="text-xs text-muted">
                     {KIND_META[l.kind].label} · +{l.xp} XP
-                    {p && ` · ดีที่สุด ${p.best_score}%`}
+                    {p && ` · คะแนนสูงสุด ${p.best_score}%`}
                   </div>
                 </div>
               </div>

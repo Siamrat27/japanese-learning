@@ -40,13 +40,13 @@ export default async function MyCoursesPage({ searchParams }: { searchParams: Pr
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-3xl font-extrabold">คอร์สของฉัน</h1>
-          <p className="text-muted">สวัสดี {profile.display_name} — มาเรียนต่อกัน! がんばって 💪</p>
+          <p className="text-muted">สวัสดี {profile.display_name} 👋 วันนี้เรียนอะไรดี?</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
           {[
-            { k: "ลงทะเบียน", v: courses.length },
+            { k: "คอร์สทั้งหมด", v: courses.length },
             { k: "เรียนจบ", v: completed },
-            { k: "เฉลี่ย", v: `${avg}%` },
+            { k: "ความคืบหน้าเฉลี่ย", v: `${avg}%` },
           ].map((s) => (
             <div key={s.k} className="card px-4 py-3 text-center">
               <div className="text-2xl font-extrabold text-primary">{s.v}</div>

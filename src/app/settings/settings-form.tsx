@@ -69,7 +69,7 @@ export function SettingsForm({ profile }: { profile: Profile }) {
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted">ธีมถูกบันทึกกับบัญชีของคุณอัตโนมัติ ใช้ได้ทุกอุปกรณ์</p>
+        <p className="text-xs text-muted">ธีมจะบันทึกไว้กับบัญชีของคุณโดยอัตโนมัติ และใช้ได้กับทุกอุปกรณ์</p>
       </div>
     </div>
   );

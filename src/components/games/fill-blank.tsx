@@ -84,7 +84,7 @@ export function FillBlank({ content, onFinish }: { content: FillBlankContent; on
           className="mt-5 flex gap-2"
         >
           <input className="input !py-3.5 text-lg" value={value} onChange={(e) => setValue(e.target.value)} disabled={result !== null} autoFocus />
-          {result === null && <button className="btn-primary">ตรวจ</button>}
+          {result === null && <button className="btn-primary">ตรวจคำตอบ</button>}
         </form>
       )}
       {result !== null && <Feedback ok={result} answer={q.answer} onNext={next} />}

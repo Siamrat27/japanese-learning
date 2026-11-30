@@ -73,7 +73,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         </div>
         <h1 className="text-2xl font-extrabold">{mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}</h1>
         <p className="mt-1 text-sm text-muted">
-          {mode === "login" ? "ยินดีต้อนรับกลับ! おかえりなさい" : "ใช้บัญชี Google สมัครได้ในคลิกเดียว — ฟรี"}
+          {mode === "login" ? "ยินดีต้อนรับสู่ Nihongo Go · ようこそ" : "สมัครฟรี ใช้บัญชี Google ได้ทันที"}
         </p>
       </div>
 
@@ -83,7 +83,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         className="btn w-full border border-border bg-card py-3 text-base shadow-sm hover:bg-bg-2"
       >
         <GoogleIcon />
-        {loading === "google" ? "กำลังไปที่ Google..." : mode === "login" ? "เข้าสู่ระบบด้วย Google" : "สมัครด้วย Google"}
+        {loading === "google" ? "กำลังเปิดหน้า Google..." : mode === "login" ? "เข้าสู่ระบบด้วย Google" : "สมัครสมาชิกด้วย Google"}
       </button>
 
       {error && <p className="anim-shake mt-4 rounded-xl bg-bad/10 px-3 py-2 text-center text-sm text-bad">{error}</p>}

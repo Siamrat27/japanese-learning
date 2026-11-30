@@ -123,13 +123,16 @@ function ResultScreen({
       {passed && <Petals count={courseDone ? 60 : 28} />}
       <div className="text-7xl">{courseDone ? "🎓" : passed ? "🎉" : "💪"}</div>
       <h2 className="mt-3 text-3xl font-extrabold">
-        {courseDone ? "จบคอร์สแล้ว! おめでとう！" : passed ? "ผ่านแล้ว! よくできました" : "เกือบแล้ว! もう一度！"}
+        {courseDone ? "ยินดีด้วย! คุณเรียนจบคอร์สแล้ว" : passed ? "ผ่านแล้ว! よくできました" : "ยังไม่ผ่าน ลองอีกครั้งนะ"}
       </h2>
       <div className="mt-4 text-6xl font-extrabold gradient-text">{score}%</div>
       {done.kind === "exam" && (
         <p className="mt-1 text-sm text-muted">
           ถูก {done.result.correct}/{done.result.total} ข้อ · เกณฑ์ผ่าน {passScore}%
         </p>
+      )}
+      {done.kind === "lesson" && !passed && (
+        <p className="mt-1 text-sm text-muted">ต้องได้ {LESSON_PASS}% ขึ้นไปจึงจะผ่านบทนี้</p>
       )}
       {passed && <div className="chip mt-3">+{xp} XP</div>}
 
@@ -144,13 +147,13 @@ function ResultScreen({
       )}
       {error && (
         <p className="mt-4 text-xs text-muted">
-          (โหมดดูตัวอย่าง — ไม่ได้บันทึกผล: {error})
+          (โหมดดูตัวอย่าง — ผลไม่ถูกบันทึก เพราะยังไม่ได้ลงทะเบียนคอร์สนี้)
         </p>
       )}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <button onClick={onRetry} className="btn-ghost">
-          เล่นอีกครั้ง
+          ทำอีกครั้ง
         </button>
         <Link href={backHref} className="btn-ghost">
           กลับหน้าคอร์ส

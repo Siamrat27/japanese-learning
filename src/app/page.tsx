@@ -14,12 +14,12 @@ export default async function HomePage() {
         <div className="container-x grid items-center gap-10 py-14 md:grid-cols-[1.2fr_1fr] md:py-20">
           <div>
             <span className="chip mb-4">
-              <Sparkles className="h-3.5 w-3.5" /> เรียนฟรีทุกคอร์สตอนนี้
+              <Sparkles className="h-3.5 w-3.5" /> ทุกคอร์สเรียนฟรี
             </span>
             <h1 className="text-4xl font-extrabold leading-tight tracking-tight md:text-5xl">
               {profile ? (
                 <>
-                  ยินดีต้อนรับกลับ, <span className="gradient-text">{profile.display_name}</span>
+                  สวัสดี, <span className="gradient-text">{profile.display_name}</span>
                 </>
               ) : (
                 <>
@@ -30,8 +30,8 @@ export default async function HomePage() {
               )}
             </h1>
             <p className="mt-4 max-w-lg text-muted">
-              การ์ดคำศัพท์ เกมจับคู่ พิมพ์ตอบ เติมประโยค และ Final Exam — เก็บ progress ทุกบท
-              จนจบคอร์สพร้อมใบผ่าน 80%
+              เรียนผ่านการ์ดคำศัพท์และมินิเกมหลากหลาย ติดตามความคืบหน้าได้ทุกบท
+              แล้วสอบ Final Exam ให้ผ่านเพื่อจบคอร์ส
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a href="#courses" className="btn-primary">
@@ -64,9 +64,9 @@ export default async function HomePage() {
 
       <section className="container-x grid gap-4 py-8 sm:grid-cols-3">
         {[
-          { icon: <Layers className="h-5 w-5" />, t: "การ์ด + ประโยค", d: "จำคำศัพท์ด้วยการ์ดพลิก พร้อมคำอ่าน" },
+          { icon: <Layers className="h-5 w-5" />, t: "การ์ดคำศัพท์และประโยค", d: "พลิกการ์ดจำคำศัพท์ พร้อมคำอ่านและเสียง" },
           { icon: <Gamepad2 className="h-5 w-5" />, t: "มินิเกมหลากหลาย", d: "เลือกตอบ พิมพ์ตอบ จับคู่ เติมคำ" },
-          { icon: <Trophy className="h-5 w-5" />, t: "Final Exam ≥ 80%", d: "ผ่านแล้วจบคอร์ส ติดตาม progress 0-100%" },
+          { icon: <Trophy className="h-5 w-5" />, t: "สอบผ่านแล้วจบคอร์ส", d: "ทำคะแนน Final Exam 80% ขึ้นไป และดูความคืบหน้า 0–100%" },
         ].map((f) => (
           <div key={f.t} className="card flex gap-3 p-4">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">{f.icon}</div>

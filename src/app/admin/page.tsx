@@ -19,8 +19,8 @@ export default async function AdminDashboard() {
 
   const stats = [
     { label: "ผู้ใช้ทั้งหมด", value: users.count ?? 0, href: "/admin/users" },
-    { label: "คอร์ส (เผยแพร่)", value: `${published.count ?? 0}/${courses.count ?? 0}`, href: "/admin/courses" },
-    { label: "การลงทะเบียน", value: enrollments.count ?? 0 },
+    { label: "คอร์สที่เผยแพร่", value: `${published.count ?? 0}/${courses.count ?? 0}`, href: "/admin/courses" },
+    { label: "การลงทะเบียนเรียน", value: enrollments.count ?? 0 },
     { label: "เรียนจบ", value: completed.count ?? 0 },
   ];
 

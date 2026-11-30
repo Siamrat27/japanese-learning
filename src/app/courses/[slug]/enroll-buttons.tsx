@@ -28,7 +28,7 @@ export function EnrollButtons({
   if (enrolled)
     return (
       <Link href={`/learn/${slug}`} className="btn-primary w-full">
-        <PlayCircle className="h-4 w-4" /> ไปเรียนต่อ
+        <PlayCircle className="h-4 w-4" /> เข้าเรียน
       </Link>
     );
 
@@ -52,7 +52,7 @@ export function EnrollButtons({
       )}
       {inCart ? (
         <Link href="/cart" className="btn-soft w-full">
-          <Check className="h-4 w-4" /> อยู่ในตะกร้าแล้ว — ไปที่ตะกร้า
+          <Check className="h-4 w-4" /> อยู่ในตะกร้าแล้ว · ดูตะกร้า
         </Link>
       ) : (
         <button
@@ -69,7 +69,7 @@ export function EnrollButtons({
           <ShoppingCart className="h-4 w-4" /> ใส่ตะกร้า
         </button>
       )}
-      {!loggedIn && <p className="text-center text-xs text-muted">ต้องเข้าสู่ระบบก่อนสมัครเรียน</p>}
+      {!loggedIn && <p className="text-center text-xs text-muted">เข้าสู่ระบบก่อนสมัครเรียน</p>}
       {error && <p className="text-center text-xs text-bad">{error}</p>}
     </div>
   );

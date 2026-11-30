@@ -64,7 +64,7 @@ export function Feedback({ ok, answer, onNext }: { ok: boolean; answer?: string;
       )}
     >
       <div>
-        <div className="font-bold">{ok ? pick(PRAISE) : "ยังไม่ถูก ไม่เป็นไร!"}</div>
+        <div className="font-bold">{ok ? pick(PRAISE) : "ยังไม่ถูก ไม่เป็นไรนะ จำไว้ข้อนี้"}</div>
         {!ok && answer && (
           <div className="text-sm">
             คำตอบที่ถูก: <span className="jp font-semibold">{answer}</span>

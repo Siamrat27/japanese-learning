@@ -48,7 +48,7 @@ export function UserMenu({
             คอร์สของฉัน
           </MenuLink>
           <MenuLink href="/settings" icon={<Settings className="h-4 w-4" />} onClick={() => setOpen(false)}>
-            ตั้งค่า & ธีม
+            ตั้งค่าและธีม
           </MenuLink>
           {isAdmin && (
             <MenuLink href="/admin" icon={<Shield className="h-4 w-4" />} onClick={() => setOpen(false)}>

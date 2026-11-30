@@ -77,10 +77,10 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ s
                 <BookOpen className="h-4 w-4 text-primary" /> {lessons.length} บทเรียน
               </li>
               <li className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-primary" /> {totalXp} XP ทั้งหมด
+                <Clock className="h-4 w-4 text-primary" /> รวม {totalXp} XP
               </li>
               <li className="flex items-center gap-2">
-                <Target className="h-4 w-4 text-primary" /> ผ่าน Final Exam ≥ {course.pass_score}%
+                <Target className="h-4 w-4 text-primary" /> สอบ Final Exam ได้ {course.pass_score}% ขึ้นไปเพื่อจบคอร์ส
               </li>
             </ul>
             <EnrollButtons

@@ -55,9 +55,9 @@ export function MyCoursesList({ courses }: { courses: MyCourse[] }) {
     return (
       <div className="card grid place-items-center gap-3 p-12 text-center">
         <div className="text-5xl">🎌</div>
-        <p className="text-muted">ยังไม่ได้ลงทะเบียนคอร์สใดเลย</p>
+        <p className="text-muted">คุณยังไม่มีคอร์สเรียน</p>
         <Link href="/" className="btn-primary">
-          เลือกคอร์สแรก
+          เลือกคอร์สเรียน
         </Link>
       </div>
     );
@@ -93,12 +93,12 @@ export function MyCoursesList({ courses }: { courses: MyCourse[] }) {
         </select>
         <select className="input sm:!w-44" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           <option value="recent">เรียนล่าสุด</option>
-          <option value="progress">Progress มากสุด</option>
+          <option value="progress">ความคืบหน้ามากสุด</option>
           <option value="title">ชื่อ A-Z</option>
         </select>
       </div>
       {list.length === 0 ? (
-        <div className="card p-10 text-center text-muted">ไม่มีคอร์สตามตัวกรองนี้</div>
+        <div className="card p-10 text-center text-muted">ไม่พบคอร์สที่ตรงกับตัวกรอง</div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((c) => (
