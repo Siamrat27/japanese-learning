@@ -13,6 +13,7 @@ import type {
 } from "@/lib/types";
 import { completeLesson, type ExamResult } from "@/lib/actions/learn";
 import { ProgressBar } from "../progress";
+import { Stars } from "../stars";
 import { Petals } from "./shared";
 import { Flashcards } from "./flashcards";
 import { MultipleChoice } from "./multiple-choice";
@@ -125,14 +126,21 @@ function ResultScreen({
       <h2 className="mt-3 text-3xl font-extrabold">
         {courseDone ? "ยินดีด้วย! คุณเรียนจบคอร์สแล้ว" : passed ? "ผ่านแล้ว! よくできました" : "ยังไม่ผ่าน ลองอีกครั้งนะ"}
       </h2>
-      <div className="mt-4 text-6xl font-extrabold gradient-text">{score}%</div>
-      {done.kind === "exam" && (
-        <p className="mt-1 text-sm text-muted">
-          ถูก {done.result.correct}/{done.result.total} ข้อ · เกณฑ์ผ่าน {passScore}%
-        </p>
-      )}
-      {done.kind === "lesson" && !passed && (
-        <p className="mt-1 text-sm text-muted">ต้องได้ {LESSON_PASS}% ขึ้นไปจึงจะผ่านบทนี้</p>
+      {done.kind === "exam" ? (
+        <>
+          <div className="mt-4 text-5xl font-extrabold gradient-text">
+            {done.result.correct}/{done.result.total}
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            ตอบถูก {done.result.correct} จาก {done.result.total} ข้อ
+            {!passed && ` · ต้องถูกอย่างน้อย ${Math.ceil((passScore * done.result.total) / 100)} ข้อ`}
+          </p>
+        </>
+      ) : (
+        <>
+          <Stars score={score} className="mt-4 text-5xl" />
+          {!passed && <p className="mt-2 text-sm text-muted">ตอบถูกยังไม่ถึงเกณฑ์ ต้องได้อย่างน้อย 1 ดาว</p>}
+        </>
       )}
       {passed && <div className="chip mt-3">+{xp} XP</div>}
 

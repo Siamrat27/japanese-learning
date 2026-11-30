@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { KIND_META, LEVEL_LABEL, type Course, type Lesson } from "@/lib/types";
 import { ProgressRing } from "@/components/progress";
+import { Stars } from "@/components/stars";
 import { cn } from "@/lib/utils";
 import { computeUnlocks } from "./unlock";
 
@@ -95,9 +96,14 @@ export default async function LearnCoursePage({ params }: { params: Promise<{ sl
                   <div className="truncate font-semibold">{l.title}</div>
                   <div className="text-xs text-muted">
                     {KIND_META[l.kind].label} · +{l.xp} XP
-                    {p && ` · คะแนนสูงสุด ${p.best_score}%`}
                   </div>
                 </div>
+                {p &&
+                  (l.kind === "final_exam" ? (
+                    <span className={done ? "chip" : "chip-muted"}>{done ? "สอบผ่านแล้ว" : "ยังไม่ผ่าน"}</span>
+                  ) : (
+                    <Stars score={p.best_score} className="shrink-0 text-base" />
+                  ))}
               </div>
             );
             return <li key={l.id}>{open ? <Link href={`/learn/${slug}/${l.id}`}>{node}</Link> : node}</li>;
