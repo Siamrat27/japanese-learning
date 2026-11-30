@@ -95,7 +95,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             onClick={() => setShowPassword((s) => !s)}
             className="mx-auto flex items-center gap-1 text-xs text-muted hover:text-fg cursor-pointer"
           >
-            <KeyRound className="h-3.5 w-3.5" /> เข้าสู่ระบบด้วยรหัสผ่าน (ผู้ดูแลระบบ)
+            <KeyRound className="h-3.5 w-3.5" /> เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน
             <ChevronDown className={`h-3.5 w-3.5 transition ${showPassword ? "rotate-180" : ""}`} />
           </button>
           {showPassword && (

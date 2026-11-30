@@ -46,7 +46,7 @@ npm run seed:admin   # สร้าง admin จาก ADMIN_EMAIL / ADMIN_PASSW
 npm run dev
 ```
 
-> **หมายเหตุ admin:** `admin@admin.local` ไม่ใช่บัญชี Google จึงเข้าผ่าน **"เข้าสู่ระบบด้วยรหัสผ่าน (ผู้ดูแลระบบ)"** ในหน้า login ส่วน user ทั่วไปใช้ Google
+> **หมายเหตุ admin:** `admin@admin.local` ไม่ใช่บัญชี Google จึงเข้าผ่าน **"เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน"** ในหน้า login ส่วน user ทั่วไปใช้ Google
 > ⚠️ ควรเปลี่ยนรหัสผ่าน admin หลัง deploy จริง
 
 ## ☁️ Deploy (ฟรี)
