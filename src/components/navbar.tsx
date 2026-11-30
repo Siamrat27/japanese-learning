@@ -12,7 +12,11 @@ export async function Navbar() {
   let cartCount = 0;
   if (user) {
     const supabase = await createClient();
-    const { count } = await supabase.from("cart_items").select("*", { count: "exact", head: true });
+    // นับเฉพาะคอร์สที่ยังเปิดอยู่ (inner join → RLS ซ่อนคอร์สที่ปิดเผยแพร่) ให้ตรงกับหน้าตะกร้า
+    const { count } = await supabase
+      .from("cart_items")
+      .select("course_id, courses!inner(id)", { count: "exact", head: true })
+      .eq("user_id", user.id);
     cartCount = count ?? 0;
   }
 

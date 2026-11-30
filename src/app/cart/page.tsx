@@ -13,9 +13,13 @@ export default async function CartPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("cart_items")
-    .select("added_at, course:courses(*)")
+    .select("course_id, added_at, course:courses(*)")
     .eq("user_id", user.id)
     .order("added_at");
+
+  // คอร์สที่ถูกปิดเผยแพร่/ลบไปแล้ว (มองไม่เห็นผ่าน RLS) → เอาออกจากตะกร้าอัตโนมัติ
+  const stale = (data ?? []).filter((r) => !r.course).map((r) => r.course_id);
+  if (stale.length) await supabase.from("cart_items").delete().eq("user_id", user.id).in("course_id", stale);
 
   const items = (data ?? [])
     .map((r) => r.course as unknown as Course | null)
