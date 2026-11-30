@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { registerWithPassword } from "@/lib/actions/auth";
+import { GoogleButton } from "./google-button";
 import { EMAIL_RE, MIN_PASSWORD } from "@/lib/validation";
 
 function safeNext(n: string | null) {
@@ -98,14 +99,20 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         </p>
       </div>
 
-      <button
-        onClick={loginGoogle}
-        disabled={loading !== null}
-        className="btn w-full border border-border bg-card py-3 text-base shadow-sm hover:bg-bg-2"
-      >
-        <GoogleIcon />
-        {loading === "google" ? "กำลังเปิดหน้า Google..." : mode === "login" ? "เข้าสู่ระบบด้วย Google" : "สมัครสมาชิกด้วย Google"}
-      </button>
+      {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
+        // Google Sign-In บนโดเมนเว็บเรา
+        <GoogleButton mode={mode} next={next} onError={setError} />
+      ) : (
+        // fallback: OAuth redirect ผ่าน Supabase
+        <button
+          onClick={loginGoogle}
+          disabled={loading !== null}
+          className="btn w-full border border-border bg-card py-3 text-base shadow-sm hover:bg-bg-2"
+        >
+          <GoogleIcon />
+          {loading === "google" ? "กำลังเปิดหน้า Google..." : mode === "login" ? "เข้าสู่ระบบด้วย Google" : "สมัครสมาชิกด้วย Google"}
+        </button>
+      )}
 
       <div className="my-5 flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-border" /> หรือใช้อีเมล <span className="h-px flex-1 bg-border" />
