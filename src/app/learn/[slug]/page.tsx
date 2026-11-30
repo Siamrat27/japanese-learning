@@ -61,7 +61,7 @@ export default async function LearnCoursePage({ params }: { params: Promise<{ sl
           </div>
           {nextLesson && (
             <Link href={`/learn/${slug}/${nextLesson.id}`} className="btn-primary">
-              <Play className="h-4 w-4" /> เรียนต่อ
+              <Play className="h-4 w-4" /> {progressMap.size === 0 ? "เริ่มเรียน" : "เรียนต่อ"}
             </Link>
           )}
         </div>
