@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, KeyRound, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -13,7 +13,6 @@ function safeNext(n: string | null) {
 }
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
-  const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const supabase = createClient();
@@ -32,7 +31,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         : null,
   );
   const [cooldown, setCooldown] = useState(0);
+  const [success, setSuccess] = useState(false);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const verifying = useRef(false); // กันส่งรหัสเดิมไปตรวจซ้ำ (รหัสใช้ได้ครั้งเดียว)
+  const finished = useRef(false);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -40,9 +42,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     return () => clearTimeout(t);
   }, [cooldown]);
 
+  // login สำเร็จ → โหลดหน้าใหม่ทั้งหน้า ให้ server components / navbar เห็น session ทันที
   const done = () => {
-    router.replace(next);
-    router.refresh();
+    if (finished.current) return;
+    finished.current = true;
+    setSuccess(true);
+    setError(null);
+    window.location.assign(next);
   };
 
   // ถ้า user กดลิงก์ในอีเมลจากแท็บอื่น (เบราว์เซอร์เดียวกัน) → แท็บนี้ login ตามอัตโนมัติ
@@ -90,17 +96,22 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   async function verify(token: string) {
+    if (verifying.current || finished.current) return;
+    verifying.current = true;
     setError(null);
     setLoading(true);
     const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "email" });
+    if (!error) return done();
+
+    // รหัสอาจถูกใช้ไปแล้วโดย request ก่อนหน้าที่สำเร็จ → ถ้ามี session อยู่แล้วถือว่าสำเร็จ
+    const { data } = await supabase.auth.getSession();
+    if (data.session) return done();
+
+    verifying.current = false;
     setLoading(false);
-    if (error) {
-      setError("รหัส OTP ไม่ถูกต้องหรือหมดอายุ");
-      setCode(Array(OTP_LEN).fill(""));
-      inputs.current[0]?.focus();
-      return;
-    }
-    done();
+    setError("รหัส OTP ไม่ถูกต้องหรือหมดอายุ — ตรวจสอบว่าใช้รหัสจากอีเมลฉบับล่าสุด");
+    setCode(Array(OTP_LEN).fill(""));
+    setTimeout(() => inputs.current[0]?.focus(), 50); // รอ re-render ให้ input หาย disabled ก่อน
   }
 
   async function loginPassword(e: React.FormEvent) {
@@ -108,8 +119,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setError(null);
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    setLoading(false);
-    if (error) return setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+    if (error) {
+      setLoading(false);
+      return setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+    }
     done();
   }
 
@@ -189,14 +202,23 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 inputMode="numeric"
                 autoComplete={i === 0 ? "one-time-code" : "off"}
                 maxLength={OTP_LEN}
-                onChange={(e) => onCodeChange(i, e.target.value)}
+                disabled={loading || success}
+                onChange={(e) => onCodeChange(i, d && e.target.value.startsWith(d) ? e.target.value.slice(d.length) : e.target.value)}
+                onPaste={(e) => {
+                  e.preventDefault();
+                  onCodeChange(0, e.clipboardData.getData("text"));
+                }}
                 onKeyDown={(e) => e.key === "Backspace" && !d && i > 0 && inputs.current[i - 1]?.focus()}
-                className="h-14 w-11 rounded-xl border border-border bg-card text-center text-2xl font-bold outline-none transition focus:border-primary focus:ring-4 focus:ring-primary-soft sm:w-12"
+                className="h-14 w-11 rounded-xl border border-border bg-card text-center text-2xl font-bold outline-none transition focus:border-primary focus:ring-4 focus:ring-primary-soft disabled:opacity-60 sm:w-12"
               />
             ))}
           </div>
-          <button className="btn-primary w-full" disabled={loading || code.some((c) => !c)} onClick={() => verify(code.join(""))}>
-            {loading ? "กำลังตรวจสอบ..." : "ยืนยัน"}
+          <button
+            className="btn-primary w-full"
+            disabled={loading || success || code.some((c) => !c)}
+            onClick={() => verify(code.join(""))}
+          >
+            {success ? "✓ สำเร็จ — กำลังเข้าสู่ระบบ..." : loading ? "กำลังตรวจสอบ..." : "ยืนยัน"}
           </button>
           <div className="flex items-center justify-between text-sm">
             <button onClick={() => setStep("email")} className="inline-flex items-center gap-1 text-muted hover:text-fg cursor-pointer">
