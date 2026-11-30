@@ -88,3 +88,43 @@ select c.id, v.position, v.title, v.kind::lesson_kind, v.xp, v.content::jsonb fr
     ]}')
 ) as v(position, title, kind, xp, content)
 where not exists (select 1 from public.lessons l where l.course_id = c.id);
+
+-- Katakana 101
+with c as (select id from public.courses where slug = 'katakana-101')
+insert into public.lessons (course_id, position, title, kind, xp, content)
+select c.id, v.position, v.title, v.kind::lesson_kind, v.xp, v.content::jsonb from c, (values
+  (1, 'การ์ด: แถว ア', 'flashcards', 10, '{
+    "cards":[
+      {"front":"ア","reading":"a","back":"อะ"},
+      {"front":"イ","reading":"i","back":"อิ"},
+      {"front":"ウ","reading":"u","back":"อุ"},
+      {"front":"エ","reading":"e","back":"เอะ"},
+      {"front":"オ","reading":"o","back":"โอะ"}
+    ]}'),
+  (2, 'จับคู่: แถว カ', 'matching', 15, '{
+    "pairs":[
+      {"left":"カ","right":"ka"},{"left":"キ","right":"ki"},{"left":"ク","right":"ku"},
+      {"left":"ケ","right":"ke"},{"left":"コ","right":"ko"}
+    ]}'),
+  (3, 'เลือกตอบ: คำยืม', 'multiple_choice', 15, '{
+    "questions":[
+      {"prompt":"コーヒー แปลว่า?","choices":["กาแฟ","ชา","นม","น้ำ"],"answer":"กาแฟ"},
+      {"prompt":"ケーキ แปลว่า?","choices":["คุกกี้","เค้ก","ขนมปัง","ไอศกรีม"],"answer":"เค้ก"},
+      {"prompt":"アイス แปลว่า?","choices":["น้ำแข็ง/ไอศกรีม","ข้าว","ไข่","เกลือ"],"answer":"น้ำแข็ง/ไอศกรีม"}
+    ]}'),
+  (4, 'พิมพ์ตอบ: romaji', 'typing', 20, '{
+    "questions":[
+      {"prompt":"カ","answer":"ka"},
+      {"prompt":"オ","answer":"o"},
+      {"prompt":"ココア (โกโก้)","answer":"kokoa","hint":"ko + ko + a"}
+    ]}'),
+  (5, 'Final Exam', 'final_exam', 50, '{
+    "questions":[
+      {"type":"mc","prompt":"キ อ่านว่า?","choices":["ka","ki","ku","ke"],"answer":"ki"},
+      {"type":"mc","prompt":"ตัวไหนอ่านว่า u?","choices":["ウ","エ","オ","ア"],"answer":"ウ"},
+      {"type":"typing","prompt":"ケ (พิมพ์ romaji)","answer":"ke"},
+      {"type":"mc","prompt":"コーヒー แปลว่า?","choices":["กาแฟ","เค้ก","ชา"],"answer":"กาแฟ"},
+      {"type":"typing","prompt":"アイ (พิมพ์ romaji)","answer":"ai"}
+    ]}')
+) as v(position, title, kind, xp, content)
+where not exists (select 1 from public.lessons l where l.course_id = c.id);
