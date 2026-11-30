@@ -23,31 +23,41 @@ const template = (title) => `<div style="font-family:sans-serif;max-width:480px;
   หรือ <a href="{{ .ConfirmationURL }}">คลิกที่นี่</a> (เปิดในเบราว์เซอร์เดียวกับที่ขอรหัส)</p>
 </div>`;
 
-const body = {
+async function patch(body) {
+  const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/config/auth`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  return { ok: res.ok, status: res.status, json: res.ok ? JSON.parse(text) : null, text };
+}
+
+// 1) URL config — ใช้ได้ทุก plan
+const urls = await patch({
   site_url: siteUrl,
   uri_allow_list: [`${siteUrl}/auth/callback`, `${siteUrl}/**`, "http://localhost:3000/auth/callback", "http://localhost:3000/**"].join(","),
   mailer_otp_length: 6,
+});
+if (!urls.ok) {
+  console.error(`URL config failed (${urls.status}):`, urls.text);
+  process.exit(1);
+}
+console.log("✔ site_url        =", urls.json.site_url);
+console.log("✔ uri_allow_list  =", urls.json.uri_allow_list);
+
+// 2) Email templates — free plan ต้องตั้ง custom SMTP ก่อน
+const tpl = await patch({
   mailer_subjects_confirmation: "รหัสยืนยันการสมัคร Nihongo Go",
   mailer_templates_confirmation_content: template("รหัสยืนยันการสมัครสมาชิกของคุณ"),
   mailer_subjects_magic_link: "รหัสเข้าสู่ระบบ Nihongo Go",
   mailer_templates_magic_link_content: template("รหัสเข้าสู่ระบบของคุณ"),
-};
-
-const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/config/auth`, {
-  method: "PATCH",
-  headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-  body: JSON.stringify(body),
 });
-
-if (!res.ok) {
-  console.error(`Failed (${res.status}):`, await res.text());
+if (tpl.ok) {
+  console.log("✔ email templates = OTP 6 หลัก ({{ .Token }})");
+} else if (tpl.text.includes("entitlement_required")) {
+  console.warn("⚠ ข้าม email templates: free plan ต้องตั้ง custom SMTP ก่อน (Authentication → SMTP Settings) แล้วรันสคริปต์นี้อีกครั้ง");
+} else {
+  console.error(`Template config failed (${tpl.status}):`, tpl.text);
   process.exit(1);
 }
-
-const cfg = await res.json();
-console.log("✔ site_url        =", cfg.site_url);
-console.log("✔ uri_allow_list  =", cfg.uri_allow_list);
-console.log("✔ otp length      =", cfg.mailer_otp_length);
-console.log("✔ templates       = confirmation + magic_link use {{ .Token }}:",
-  String(cfg.mailer_templates_confirmation_content).includes("{{ .Token }}") &&
-  String(cfg.mailer_templates_magic_link_content).includes("{{ .Token }}"));
