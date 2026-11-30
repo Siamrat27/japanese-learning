@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ChevronDown, KeyRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { registerWithPassword } from "@/lib/actions/auth";
+import { EMAIL_RE, MIN_PASSWORD } from "@/lib/validation";
 
 function safeNext(n: string | null) {
   return n && n.startsWith("/") && !n.startsWith("//") ? n : "/";
@@ -30,9 +31,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const next = safeNext(params.get("next"));
   const supabase = createClient();
 
-  const [showPassword, setShowPassword] = useState(false);
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState<"google" | "password" | null>(null);
   const [error, setError] = useState<string | null>(ERRORS[params.get("error") ?? ""] ?? null);
 
@@ -53,16 +55,35 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     }
   }
 
-  async function loginPassword(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading("password");
+  async function signIn() {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (error) {
       setLoading(null);
-      return setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+      setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+      return;
     }
     window.location.assign(next); // โหลดใหม่ทั้งหน้า ให้ทุกส่วนเห็น session
+  }
+
+  async function submitEmail(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!EMAIL_RE.test(email.trim())) return setError("รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com");
+
+    if (mode === "register") {
+      if (!name.trim()) return setError("กรุณาใส่ชื่อที่แสดง");
+      if (password.length < MIN_PASSWORD) return setError(`รหัสผ่านต้องมีอย่างน้อย ${MIN_PASSWORD} ตัวอักษร`);
+      if (password !== confirm) return setError("รหัสผ่านทั้งสองช่องไม่ตรงกัน");
+      setLoading("password");
+      const r = await registerWithPassword({ name, email, password });
+      if (r.error) {
+        setLoading(null);
+        return setError(r.error);
+      }
+    } else {
+      setLoading("password");
+    }
+    await signIn();
   }
 
   return (
@@ -73,7 +94,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         </div>
         <h1 className="text-2xl font-extrabold">{mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}</h1>
         <p className="mt-1 text-sm text-muted">
-          {mode === "login" ? "ยินดีต้อนรับสู่ Nihongo Go · ようこそ" : "สมัครฟรี ใช้บัญชี Google ได้ทันที"}
+          {mode === "login" ? "ยินดีต้อนรับสู่ Nihongo Go · ようこそ" : "สมัครฟรี ด้วยบัญชี Google หรืออีเมล"}
         </p>
       </div>
 
@@ -86,43 +107,57 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {loading === "google" ? "กำลังเปิดหน้า Google..." : mode === "login" ? "เข้าสู่ระบบด้วย Google" : "สมัครสมาชิกด้วย Google"}
       </button>
 
-      {error && <p className="anim-shake mt-4 rounded-xl bg-bad/10 px-3 py-2 text-center text-sm text-bad">{error}</p>}
+      <div className="my-5 flex items-center gap-3 text-xs text-muted">
+        <span className="h-px flex-1 bg-border" /> หรือใช้อีเมล <span className="h-px flex-1 bg-border" />
+      </div>
 
-      {mode === "login" && (
-        <div className="mt-6 border-t border-border pt-4">
-          <button
-            type="button"
-            onClick={() => setShowPassword((s) => !s)}
-            className="mx-auto flex items-center gap-1 text-xs text-muted hover:text-fg cursor-pointer"
-          >
-            <KeyRound className="h-3.5 w-3.5" /> เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน
-            <ChevronDown className={`h-3.5 w-3.5 transition ${showPassword ? "rotate-180" : ""}`} />
-          </button>
-          {showPassword && (
-            <form onSubmit={loginPassword} className="anim-pop mt-4 space-y-3">
-              <input
-                className="input"
-                type="email"
-                required
-                placeholder="อีเมล"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              <input
-                className="input"
-                type="password"
-                required
-                placeholder="รหัสผ่าน"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <button className="btn-primary w-full" disabled={loading !== null}>
-                {loading === "password" ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
-              </button>
-            </form>
-          )}
-        </div>
-      )}
+      <form onSubmit={submitEmail} noValidate className="space-y-3">
+        {mode === "register" && (
+          <input
+            className="input"
+            autoComplete="name"
+            placeholder="ชื่อที่แสดง"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        )}
+        <input
+          className="input"
+          type="email"
+          autoComplete="email"
+          placeholder="อีเมล"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <input
+          className="input"
+          type="password"
+          autoComplete={mode === "register" ? "new-password" : "current-password"}
+          placeholder={mode === "register" ? `รหัสผ่าน (อย่างน้อย ${MIN_PASSWORD} ตัว)` : "รหัสผ่าน"}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {mode === "register" && (
+          <input
+            className="input"
+            type="password"
+            autoComplete="new-password"
+            placeholder="ยืนยันรหัสผ่าน"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        )}
+        {error && <p className="anim-shake rounded-xl bg-bad/10 px-3 py-2 text-center text-sm text-bad">{error}</p>}
+        <button className="btn-primary w-full" disabled={loading !== null}>
+          {loading === "password"
+            ? mode === "register"
+              ? "กำลังสร้างบัญชี..."
+              : "กำลังเข้าสู่ระบบ..."
+            : mode === "register"
+              ? "สมัครสมาชิก"
+              : "เข้าสู่ระบบ"}
+        </button>
+      </form>
 
       <p className="mt-6 text-center text-sm text-muted">
         {mode === "login" ? (
