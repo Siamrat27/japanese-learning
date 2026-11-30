@@ -1,10 +1,12 @@
-// สร้างคอร์สฮิรางานะ/คาตาคานะแบบครบทุกตัว (แทนที่บทเรียนเดิมของ 2 คอร์ส)
+// สร้าง/อัปเดตคอร์สฮิรางานะ/คาตาคานะแบบครบทุกตัว
 // ใช้: npm run seed:kana          (อ่านค่าจาก .env.local)
 //      npm run seed:kana -- --dry (แสดงสรุปโดยไม่เขียน database)
+// ถ้าจำนวน/ชนิด part เท่าเดิม จะอัปเดตเนื้อหาในที่เดิม (ผลการเรียนไม่หาย) · ใส่ --replace เพื่อบังคับสร้างใหม่
 import { createClient } from "@supabase/supabase-js";
 import { ALT, BASIC, HIRA_SPECIAL, KATA_SPECIAL, VOICED, YOON } from "./kana-data.mjs";
 
 const DRY = process.argv.includes("--dry");
+const REPLACE = process.argv.includes("--replace"); // บังคับลบแล้วสร้างใหม่
 
 /* ---------- deterministic shuffle (ผลเหมือนเดิมทุกครั้งที่รัน) ---------- */
 function rng(seed) {
@@ -32,7 +34,7 @@ const isRare = (ex) => /ใช้น้อย|พบน้อย/.test(ex[2]);
 
 /* ---------- part สำหรับแถวตัวอักษร ---------- */
 function rowPart({ row, script, learned, learnedChars, r, xp, label }) {
-  const items = row.items.map(([ro, th, h, k, hw, kw]) => ({ ro, th, ch: script === "hira" ? h : k, ex: script === "hira" ? hw : kw }));
+  const items = row.items.map(([ro, , h, k, hw, kw]) => ({ ro, h, ch: script === "hira" ? h : k, ex: script === "hira" ? hw : kw }));
   items.forEach((it) => [...it.ch].forEach((c) => learnedChars.add(c)));
   learned.push(...items);
   const pool = uniqBy(learned, (x) => x.ch);
@@ -44,8 +46,8 @@ function rowPart({ row, script, learned, learnedChars, r, xp, label }) {
     type: "flashcards",
     cards: items.map((it) => ({
       front: it.ch,
-      reading: it.ro,
-      back: `อ่านว่า "${it.th}"`,
+      reading: "",
+      back: it.ro,
       example: isRare(it.ex) ? it.ex[2] : `${it.ex[0]} (${it.ex[1]}) = ${it.ex[2]}`,
     })),
   });
@@ -64,7 +66,12 @@ function rowPart({ row, script, learned, learnedChars, r, xp, label }) {
   sections.push({ type: "multiple_choice", questions: mc });
 
   // 4) พิมพ์ romaji (ตัวอักษร + คำศัพท์ที่ใช้เฉพาะตัวที่เรียนแล้ว)
-  const typing = items.map((it) => ({ prompt: it.ch, answer: it.ro, accept: accept(it.ro), hint: it.th }));
+  const typing = items.map((it) => ({
+    prompt: it.ch,
+    answer: it.ro,
+    accept: accept(it.ro),
+    hint: script === "kata" ? `ตรงกับฮิรางานะ ${it.h}` : `แถว ${items[0].ch}`,
+  }));
   for (const it of items) {
     const [w, wr, mean] = it.ex;
     if (isRare(it.ex) || w === it.ch || w.includes(" ")) continue;
@@ -72,7 +79,9 @@ function rowPart({ row, script, learned, learnedChars, r, xp, label }) {
   }
   sections.push({ type: "typing", questions: typing });
 
-  return { title: `${label} ${script === "kata" ? toKata(row.title) : row.title}`, kind: "mixed", xp, content: { sections } };
+  const chars = items.map((it) => it.ch).join(" ");
+  const title = typeof label === "function" ? label(items[0].ch, chars) : `${label} · ${chars}`;
+  return { title, kind: "mixed", xp, content: { sections } };
 }
 
 /** แปลงฮิรางานะในข้อความเป็นคาตาคานะ (ぁ–ゖ → ァ–ヶ) */
@@ -82,7 +91,7 @@ const toKata = (s) => s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charC
 function specialPart(sp, r, xp) {
   const words = sp.words.map(([w, ro, mean, note, alt = []]) => ({ w, ro, mean, note, alt }));
   return {
-    title: `ตัวพิเศษ: ${sp.title}`,
+    title: sp.title,
     kind: "mixed",
     xp,
     content: {
@@ -129,9 +138,11 @@ function buildCourse(script) {
   const learned = [];
   const learnedChars = new Set();
   const parts = [];
-  BASIC.forEach((row) => parts.push(rowPart({ row, script, learned, learnedChars, r, xp: 10, label: "เซอิอง ·" })));
-  VOICED.forEach((row) => parts.push(rowPart({ row, script, learned, learnedChars, r, xp: 10, label: "เสียงขุ่น ·" })));
-  YOON.forEach((row) => parts.push(rowPart({ row, script, learned, learnedChars, r, xp: 15, label: "โยอง ·" })));
+  BASIC.forEach((row) => parts.push(rowPart({ row, script, learned, learnedChars, r, xp: 10, label: (first, chars) => `แถว ${first} · ${chars}` })));
+  VOICED.forEach((row, i) =>
+    parts.push(rowPart({ row, script, learned, learnedChars, r, xp: 10, label: i === VOICED.length - 1 ? "เสียงกึ่งขุ่น" : "เสียงขุ่น" })),
+  );
+  YOON.forEach((row) => parts.push(rowPart({ row, script, learned, learnedChars, r, xp: 15, label: "เสียงควบ" })));
   const specials = script === "hira" ? HIRA_SPECIAL : KATA_SPECIAL;
   specials.forEach((sp) => parts.push(specialPart(sp, r, 20)));
   parts.push(finalExam(learned, specials, r));
@@ -144,14 +155,14 @@ const COURSES = [
     script: "hira",
     meta: {
       title: "ฮิรางานะ ครบทุกตัว",
-      subtitle: "อ่าน-เขียนฮิรางานะทุกตัว ตั้งแต่ あ ถึง ん พร้อมตัวผสมและตัวพิเศษ",
+      subtitle: "อ่านและจำฮิรางานะได้ครบทุกตัว ตั้งแต่ あ ถึง ん",
       description:
-        "คอร์สปูพื้นฐานฮิรางานะแบบครบถ้วน แบ่งเป็น part ตามแถวตัวอักษรจริง\n\n" +
-        "• เซอิอง 46 ตัว (แถว あ ถึง わ・を・ん)\n" +
-        "• เสียงขุ่น ゛ และเสียงกึ่งขุ่น ゜ (が ざ だ ば ぱ)\n" +
-        "• โยอง ตัวผสม ゃ ゅ ょ ครบ 11 แถว\n" +
-        "• ตัวพิเศษ: っ ตัวเล็ก, สระเสียงยาว, は へ を เมื่อเป็นคำช่วย\n\n" +
-        "ทุก part มีการ์ดพร้อมเสียง เกมจับคู่ เลือกตอบ และพิมพ์ romaji จบด้วย Final Exam",
+        "เรียนฮิรางานะครบทุกตัว แบ่งบทเรียนตามแถวตัวอักษร\n\n" +
+        "• ตัวอักษรพื้นฐาน 46 ตัว (แถว あ ถึง わ を ん)\n" +
+        "• เสียงขุ่น ゛ (が ざ だ ば) และเสียงกึ่งขุ่น ゜ (ぱ)\n" +
+        "• เสียงควบ ゃ ゅ ょ ครบ 11 แถว\n" +
+        "• っ ตัวเล็ก (เสียงกัก), สระเสียงยาว และ は へ を เมื่อเป็นคำช่วย\n\n" +
+        "ทุกบทมีการ์ดพร้อมเสียงอ่าน เกมจับคู่ แบบฝึกเลือกตอบ และพิมพ์ romaji ปิดท้ายด้วย Final Exam",
       emoji: "🌸",
       level: "beginner",
       tags: ["hiragana", "alphabet", "ฮิรางานะ"],
@@ -165,14 +176,14 @@ const COURSES = [
     script: "kata",
     meta: {
       title: "คาตาคานะ ครบทุกตัว",
-      subtitle: "คาตาคานะทุกตัว พร้อมเสียงพิเศษสำหรับคำต่างประเทศ",
+      subtitle: "อ่านและจำคาตาคานะได้ครบทุกตัว พร้อมตัวผสมสำหรับคำต่างประเทศ",
       description:
-        "คอร์สคาตาคานะแบบครบถ้วน ตัวอักษรที่ใช้เขียนคำยืมจากภาษาต่างประเทศ แบ่ง part ตามแถวตัวอักษรจริง\n\n" +
-        "• เซอิอง 46 ตัว (แถว ア ถึง ワ・ヲ・ン)\n" +
-        "• เสียงขุ่น ゛ และเสียงกึ่งขุ่น ゜ (ガ ザ ダ バ パ)\n" +
-        "• โยอง ตัวผสม ャ ュ ョ ครบ 11 แถว\n" +
-        "• ตัวพิเศษ: ー เสียงยาว, ッ ตัวเล็ก, เสียงพิเศษ ファ ティ ウィ シェ ヴ ฯลฯ\n\n" +
-        "เรียนผ่านคำศัพท์จริง เช่น コーヒー ケーキ テレビ จบด้วย Final Exam",
+        "เรียนคาตาคานะครบทุกตัว ตัวอักษรที่ใช้เขียนคำยืมจากภาษาต่างประเทศ แบ่งบทเรียนตามแถวตัวอักษร\n\n" +
+        "• ตัวอักษรพื้นฐาน 46 ตัว (แถว ア ถึง ワ ヲ ン)\n" +
+        "• เสียงขุ่น ゛ (ガ ザ ダ バ) และเสียงกึ่งขุ่น ゜ (パ)\n" +
+        "• เสียงควบ ャ ュ ョ ครบ 11 แถว\n" +
+        "• ー เสียงยาว, ッ ตัวเล็ก และตัวผสมสำหรับคำต่างประเทศ เช่น ファ ティ ウェ ヴァ\n\n" +
+        "ฝึกกับคำศัพท์ที่ใช้จริง เช่น コーヒー ケーキ テレビ ปิดท้ายด้วย Final Exam",
       emoji: "🗻",
       level: "beginner",
       tags: ["katakana", "alphabet", "คาตาคานะ"],
@@ -240,10 +251,24 @@ for (const c of built) {
     .single();
   if (upErr) throw upErr;
 
-  const { error: delErr } = await sb.from("lessons").delete().eq("course_id", course.id);
-  if (delErr) throw delErr;
+  const { data: existing, error: selErr } = await sb.from("lessons").select("id, position, kind").eq("course_id", course.id).order("position");
+  if (selErr) throw selErr;
+  const sameShape =
+    !REPLACE && existing.length === c.parts.length && existing.every((l, i) => l.position === c.parts[i].position && l.kind === c.parts[i].kind);
 
-  const { error: insErr } = await sb.from("lessons").insert(c.parts.map((p) => ({ ...p, course_id: course.id })));
-  if (insErr) throw insErr;
-  console.log(`✔ ${c.slug}: บันทึก ${c.parts.length} parts แล้ว`);
+  if (sameShape) {
+    // อัปเดตเนื้อหาในบทเดิม → ผลการเรียนของผู้เรียนยังอยู่
+    for (const [i, l] of existing.entries()) {
+      const p = c.parts[i];
+      const { error } = await sb.from("lessons").update({ title: p.title, xp: p.xp, content: p.content }).eq("id", l.id);
+      if (error) throw error;
+    }
+    console.log(`✔ ${c.slug}: อัปเดต ${c.parts.length} parts (ผลการเรียนเดิมยังอยู่)`);
+  } else {
+    const { error: delErr } = await sb.from("lessons").delete().eq("course_id", course.id);
+    if (delErr) throw delErr;
+    const { error: insErr } = await sb.from("lessons").insert(c.parts.map((p) => ({ ...p, course_id: course.id })));
+    if (insErr) throw insErr;
+    console.log(`✔ ${c.slug}: สร้างใหม่ ${c.parts.length} parts (ผลการเรียนในคอร์สนี้ถูกรีเซ็ต)`);
+  }
 }

@@ -133,7 +133,7 @@ export const LEVEL_LABEL: Record<CourseLevel, string> = {
 };
 
 export const KIND_META: Record<LessonKind, { label: string; emoji: string }> = {
-  flashcards: { label: "การ์ดคำศัพท์", emoji: "🃏" },
+  flashcards: { label: "การ์ดท่องจำ", emoji: "🃏" },
   multiple_choice: { label: "เลือกตอบ", emoji: "🔘" },
   typing: { label: "พิมพ์ตอบ", emoji: "⌨️" },
   matching: { label: "จับคู่", emoji: "🧩" },
