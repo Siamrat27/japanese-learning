@@ -2,7 +2,7 @@
 
 เว็บเรียนภาษาญี่ปุ่นแบบเกม มีการ์ดคำศัพท์ มินิเกม และ Final Exam ใช้ได้ 2 role คือ admin กับ user
 
-**Stack (ฟรีทั้งหมด):** Next.js 15 (App Router) · Supabase (Postgres + Auth OTP + RLS) · Tailwind CSS v4 · Vercel
+**Stack (ฟรีทั้งหมด):** Next.js 15 (App Router) · Supabase (Postgres + Auth Google + RLS) · Tailwind CSS v4 · Vercel
 
 ---
 
