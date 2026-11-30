@@ -123,3 +123,32 @@ body { min-height: 100dvh; -webkit-font-smoothing: antialiased; }
   100% { transform: translateY(110vh) rotate(540deg); opacity: 0 }
 }
 .petal { position: fixed; top: 0; pointer-events: none; animation: petal linear forwards; z-index: 60; }
+
+/* ---------- page loader ---------- */
+@keyframes loader-in { from { opacity: 0 } to { opacity: 1 } }
+.loader-delay { opacity: 0; animation: loader-in .25s ease .2s forwards; }
+
+@keyframes kana-wave {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-14px); background: var(--primary); color: var(--primary-fg); }
+}
+.kana-wave { animation: kana-wave 1.2s ease-in-out infinite; }
+
+@keyframes loader-bar {
+  0% { left: -40%; width: 40%; }
+  50% { width: 55%; }
+  100% { left: 100%; width: 40%; }
+}
+.loader-bar {
+  position: fixed; top: 64px; left: 0; right: 0; height: 3px; z-index: 50; overflow: hidden;
+}
+.loader-bar::before {
+  content: ""; position: absolute; top: 0; bottom: 0; border-radius: 9999px;
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+  box-shadow: 0 0 10px var(--primary);
+  animation: loader-bar 1.1s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kana-wave, .loader-bar::before { animation-duration: 3s; }
+}
