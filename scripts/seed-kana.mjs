@@ -32,6 +32,43 @@ const uniqBy = (arr, key) => [...new Map(arr.map((x) => [key(x), x])).values()];
 const accept = (ro) => ALT[ro] ?? [];
 const isRare = (ex) => /ใช้น้อย|พบน้อย/.test(ex[2]);
 
+/* ---------- แยก romaji ทีละตัวอักษร: あめ → a·me, がっこう → ga·k·ko·u, コーヒー → ko·o·hi·i ---------- */
+const KMAP = new Map();
+for (const row of [...BASIC, ...VOICED, ...YOON])
+  for (const [ro, , h, k] of row.items) {
+    if (!KMAP.has(h)) KMAP.set(h, ro);
+    if (!KMAP.has(k)) KMAP.set(k, ro);
+  }
+const VOWEL_OF = (ro) => ro.slice(-1);
+/** คืน romaji แบบแยกพยางค์ หรือ null ถ้ามีตัวที่แปลงไม่ได้ (ใช้ romaji เดิมแทน) */
+function syllables(word) {
+  const out = [];
+  for (let i = 0; i < word.length; ) {
+    const two = word.slice(i, i + 2);
+    const c = word[i];
+    if (two.length === 2 && KMAP.has(two)) {
+      out.push(KMAP.get(two));
+      i += 2;
+    } else if (KMAP.has(c)) {
+      out.push(KMAP.get(c));
+      i += 1;
+    } else if (c === "っ" || c === "ッ") {
+      out.push("•gem"); // แทนด้วยพยัญชนะตัวถัดไป
+      i += 1;
+    } else if (c === "ー" && out.length) {
+      out.push(VOWEL_OF(out[out.length - 1]));
+      i += 1;
+    } else return null;
+  }
+  for (let i = 0; i < out.length; i++)
+    if (out[i] === "•gem") {
+      const next = out[i + 1];
+      if (!next) return null;
+      out[i] = next.startsWith("ch") ? "t" : next[0];
+    }
+  return out.join("·");
+}
+
 /* ---------- part สำหรับแถวตัวอักษร ---------- */
 function rowPart({ row, script, learned, learnedChars, r, xp, label }) {
   const items = row.items.map(([ro, , h, k, hw, kw]) => ({ ro, h, ch: script === "hira" ? h : k, ex: script === "hira" ? hw : kw }));
@@ -48,7 +85,7 @@ function rowPart({ row, script, learned, learnedChars, r, xp, label }) {
       front: it.ch,
       reading: "",
       back: it.ro,
-      example: isRare(it.ex) ? it.ex[2] : `${it.ex[0]} (${it.ex[1]}) = ${it.ex[2]}`,
+      example: isRare(it.ex) ? it.ex[2] : `${it.ex[0]} (${syllables(it.ex[0]) ?? it.ex[1]}) = ${it.ex[2]}`,
     })),
   });
 

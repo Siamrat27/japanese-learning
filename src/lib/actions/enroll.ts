@@ -38,10 +38,21 @@ export async function removeFromCart(courseId: string) {
 }
 
 export async function checkout() {
-  const { supabase } = await authed("/cart");
+  const { supabase, user } = await authed("/cart");
+
+  // ยังไม่มีระบบชำระเงิน → ตะกร้าที่มีคอร์สเสียเงินจะยังซื้อไม่ได้
+  const { data: items } = await supabase
+    .from("cart_items")
+    .select("courses!inner(price)")
+    .eq("user_id", user.id);
+  const total = (items ?? []).reduce((s, r) => s + Number((r.courses as unknown as { price: number }).price), 0);
+  if (total > 0) {
+    return { error: "ระบบชำระเงินยังไม่เปิดให้บริการ ตอนนี้ยังซื้อคอร์สที่มีราคาไม่ได้ (คอร์สฟรีกด \"สมัครเรียนทันที\" ที่หน้าคอร์สได้เลย)" };
+  }
+
   const { error } = await supabase.rpc("checkout_cart");
   if (error) return { error: error.message };
-  // TODO(payment): ถ้า order เป็น pending → redirect ไป payment provider
+  // TODO(payment): เมื่อมี payment provider → สร้าง order pending แล้ว redirect ไปหน้าชำระเงิน
   revalidatePath("/", "layout");
   redirect("/my-courses?checkout=success");
 }

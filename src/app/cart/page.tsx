@@ -63,7 +63,9 @@ export default async function CartPage() {
               <span className="text-2xl font-extrabold text-primary">{formatPrice(total)}</span>
             </div>
             <CheckoutButton label={total === 0 ? "สมัครเรียนทั้งหมด (ฟรี)" : "ชำระเงิน"} />
-            <p className="mt-2 text-center text-[11px] text-muted">ตอนนี้ทุกคอร์สเรียนได้ฟรี</p>
+            <p className="mt-2 text-center text-[11px] text-muted">
+              {total === 0 ? "คอร์สในตะกร้าเรียนได้ฟรี" : "ระบบชำระเงินกำลังจะเปิดให้บริการเร็วๆ นี้"}
+            </p>
           </div>
         </div>
       )}

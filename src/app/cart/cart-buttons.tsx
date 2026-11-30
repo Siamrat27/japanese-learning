@@ -34,7 +34,11 @@ export function CheckoutButton({ label }: { label: string }) {
       >
         {pending ? "กำลังดำเนินการ..." : label}
       </button>
-      {error && <p className="mt-2 text-center text-xs text-bad">{error}</p>}
+      {error && (
+        <div role="alert" className="anim-shake mt-3 rounded-xl border border-bad/30 bg-bad/10 p-3 text-center text-sm text-bad">
+          🔒 {error}
+        </div>
+      )}
     </>
   );
 }
