@@ -51,6 +51,7 @@ export async function Navbar() {
               <UserMenu
                 name={profile?.display_name ?? user.email ?? "User"}
                 email={user.email ?? ""}
+                avatarUrl={profile?.avatar_url ?? null}
                 isAdmin={profile?.role === "admin"}
               />
             </>

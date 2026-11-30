@@ -3,7 +3,17 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, LogOut, Settings, Shield } from "lucide-react";
 
-export function UserMenu({ name, email, isAdmin }: { name: string; email: string; isAdmin: boolean }) {
+export function UserMenu({
+  name,
+  email,
+  avatarUrl,
+  isAdmin,
+}: {
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  isAdmin: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -17,10 +27,15 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-2 font-bold text-primary-fg shadow-md cursor-pointer"
+        className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary to-primary-2 font-bold text-primary-fg shadow-md ring-2 ring-primary-soft cursor-pointer"
         aria-label="เมนูผู้ใช้"
       >
-        {name.slice(0, 1).toUpperCase()}
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarUrl} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+        ) : (
+          name.slice(0, 1).toUpperCase()
+        )}
       </button>
       {open && (
         <div className="card anim-pop absolute right-0 mt-2 w-60 overflow-hidden p-1.5 shadow-xl">

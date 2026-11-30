@@ -1,15 +1,28 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, KeyRound, Mail } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, KeyRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-
-type Step = "email" | "otp" | "password";
-const OTP_LEN = 6;
 
 function safeNext(n: string | null) {
   return n && n.startsWith("/") && !n.startsWith("//") ? n : "/";
+}
+
+const ERRORS: Record<string, string> = {
+  disabled: "บัญชีนี้ถูกระงับ",
+  link: "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+};
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
 }
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -17,244 +30,99 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const next = safeNext(params.get("next"));
   const supabase = createClient();
 
-  const [step, setStep] = useState<Step>("email");
+  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState<string[]>(Array(OTP_LEN).fill(""));
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(
-    params.get("error") === "disabled"
-      ? "บัญชีนี้ถูกระงับ"
-      : params.get("error") === "link"
-        ? "ลิงก์หมดอายุหรือเปิดคนละเบราว์เซอร์ — กรุณาขอรหัสใหม่แล้วกรอกรหัส 6 หลักแทน"
-        : null,
-  );
-  const [cooldown, setCooldown] = useState(0);
-  const [success, setSuccess] = useState(false);
-  const inputs = useRef<(HTMLInputElement | null)[]>([]);
-  const verifying = useRef(false); // กันส่งรหัสเดิมไปตรวจซ้ำ (รหัสใช้ได้ครั้งเดียว)
-  const finished = useRef(false);
+  const [loading, setLoading] = useState<"google" | "password" | null>(null);
+  const [error, setError] = useState<string | null>(ERRORS[params.get("error") ?? ""] ?? null);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cooldown]);
-
-  // login สำเร็จ → โหลดหน้าใหม่ทั้งหน้า ให้ server components / navbar เห็น session ทันที
-  const done = () => {
-    if (finished.current) return;
-    finished.current = true;
-    setSuccess(true);
+  async function loginGoogle() {
     setError(null);
-    window.location.assign(next);
-  };
-
-  // ถ้า user กดลิงก์ในอีเมลจากแท็บอื่น (เบราว์เซอร์เดียวกัน) → แท็บนี้ login ตามอัตโนมัติ
-  useEffect(() => {
-    if (step !== "otp") return;
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN") done();
-    });
-    const onFocus = async () => {
-      const { data } = await supabase.auth.getSession();
-      if (data.session) done();
-    };
-    window.addEventListener("focus", onFocus);
-    return () => {
-      sub.subscription.unsubscribe();
-      window.removeEventListener("focus", onFocus);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
-
-  async function sendOtp(e?: React.FormEvent) {
-    e?.preventDefault();
-    setError(null);
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
+    setLoading("google");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
       options: {
-        shouldCreateUser: mode === "register",
-        data: mode === "register" ? { display_name: name.trim() } : undefined,
-        emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        queryParams: { prompt: "select_account" },
       },
     });
-    setLoading(false);
+    // สำเร็จ → เบราว์เซอร์ถูกพาไปหน้า Google เอง
     if (error) {
-      setError(
-        /signups not allowed|not found/i.test(error.message)
-          ? "ไม่พบบัญชีนี้ — กรุณาสมัครสมาชิกก่อน"
-          : error.message,
-      );
-      return;
+      setLoading(null);
+      setError(error.message);
     }
-    setStep("otp");
-    setCooldown(60);
-    setTimeout(() => inputs.current[0]?.focus(), 50);
-  }
-
-  async function verify(token: string) {
-    if (verifying.current || finished.current) return;
-    verifying.current = true;
-    setError(null);
-    setLoading(true);
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "email" });
-    if (!error) return done();
-
-    // รหัสอาจถูกใช้ไปแล้วโดย request ก่อนหน้าที่สำเร็จ → ถ้ามี session อยู่แล้วถือว่าสำเร็จ
-    const { data } = await supabase.auth.getSession();
-    if (data.session) return done();
-
-    verifying.current = false;
-    setLoading(false);
-    setError("รหัส OTP ไม่ถูกต้องหรือหมดอายุ — ตรวจสอบว่าใช้รหัสจากอีเมลฉบับล่าสุด");
-    setCode(Array(OTP_LEN).fill(""));
-    setTimeout(() => inputs.current[0]?.focus(), 50); // รอ re-render ให้ input หาย disabled ก่อน
   }
 
   async function loginPassword(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setLoading(true);
+    setLoading("password");
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (error) {
-      setLoading(false);
+      setLoading(null);
       return setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
     }
-    done();
-  }
-
-  function onCodeChange(i: number, v: string) {
-    const digits = v.replace(/\D/g, "");
-    if (!digits) {
-      const c = [...code];
-      c[i] = "";
-      setCode(c);
-      return;
-    }
-    const c = [...code];
-    for (let k = 0; k < digits.length && i + k < OTP_LEN; k++) c[i + k] = digits[k];
-    setCode(c);
-    const nextIdx = Math.min(i + digits.length, OTP_LEN - 1);
-    inputs.current[nextIdx]?.focus();
-    if (c.every(Boolean)) verify(c.join(""));
+    window.location.assign(next); // โหลดใหม่ทั้งหน้า ให้ทุกส่วนเห็น session
   }
 
   return (
-    <div className="card w-full max-w-md p-7 shadow-xl anim-pop">
-      <div className="mb-6 text-center">
+    <div className="card anim-pop w-full max-w-md p-7 shadow-xl">
+      <div className="mb-7 text-center">
         <div className="jp mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-primary text-2xl font-bold text-primary-fg shadow-lg">
           {mode === "login" ? "入" : "新"}
         </div>
         <h1 className="text-2xl font-extrabold">{mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}</h1>
         <p className="mt-1 text-sm text-muted">
-          {step === "otp"
-            ? `ส่งอีเมลไปที่ ${email} แล้ว — กรอกรหัส ${OTP_LEN} หลัก หรือกดลิงก์ในอีเมล (เปิดในเบราว์เซอร์นี้)`
-            : step === "password"
-              ? "เข้าสู่ระบบด้วยรหัสผ่าน"
-              : "ใช้อีเมล รับรหัส OTP — ไม่ต้องจำรหัสผ่าน"}
+          {mode === "login" ? "ยินดีต้อนรับกลับ! おかえりなさい" : "ใช้บัญชี Google สมัครได้ในคลิกเดียว — ฟรี"}
         </p>
       </div>
 
-      {step === "email" && (
-        <form onSubmit={sendOtp} className="space-y-4">
-          {mode === "register" && (
-            <div>
-              <label className="label">ชื่อที่แสดง</label>
-              <input className="input" required value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น Haru" />
-            </div>
-          )}
-          <div>
-            <label className="label">อีเมล</label>
-            <input
-              className="input"
-              type="email"
-              required
-              autoFocus
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-            />
-          </div>
-          <button className="btn-primary w-full" disabled={loading}>
-            <Mail className="h-4 w-4" /> {loading ? "กำลังส่ง..." : "ส่งรหัส OTP"}
-          </button>
-          {mode === "login" && (
-            <button type="button" onClick={() => setStep("password")} className="btn-ghost w-full">
-              <KeyRound className="h-4 w-4" /> ใช้รหัสผ่านแทน
-            </button>
-          )}
-        </form>
-      )}
+      <button
+        onClick={loginGoogle}
+        disabled={loading !== null}
+        className="btn w-full border border-border bg-card py-3 text-base shadow-sm hover:bg-bg-2"
+      >
+        <GoogleIcon />
+        {loading === "google" ? "กำลังไปที่ Google..." : mode === "login" ? "เข้าสู่ระบบด้วย Google" : "สมัครด้วย Google"}
+      </button>
 
-      {step === "otp" && (
-        <div className="space-y-5">
-          <div className="flex justify-center gap-2">
-            {code.map((d, i) => (
-              <input
-                key={i}
-                ref={(el) => {
-                  inputs.current[i] = el;
-                }}
-                value={d}
-                inputMode="numeric"
-                autoComplete={i === 0 ? "one-time-code" : "off"}
-                maxLength={OTP_LEN}
-                disabled={loading || success}
-                onChange={(e) => onCodeChange(i, d && e.target.value.startsWith(d) ? e.target.value.slice(d.length) : e.target.value)}
-                onPaste={(e) => {
-                  e.preventDefault();
-                  onCodeChange(0, e.clipboardData.getData("text"));
-                }}
-                onKeyDown={(e) => e.key === "Backspace" && !d && i > 0 && inputs.current[i - 1]?.focus()}
-                className="h-14 w-11 rounded-xl border border-border bg-card text-center text-2xl font-bold outline-none transition focus:border-primary focus:ring-4 focus:ring-primary-soft disabled:opacity-60 sm:w-12"
-              />
-            ))}
-          </div>
+      {error && <p className="anim-shake mt-4 rounded-xl bg-bad/10 px-3 py-2 text-center text-sm text-bad">{error}</p>}
+
+      {mode === "login" && (
+        <div className="mt-6 border-t border-border pt-4">
           <button
-            className="btn-primary w-full"
-            disabled={loading || success || code.some((c) => !c)}
-            onClick={() => verify(code.join(""))}
+            type="button"
+            onClick={() => setShowPassword((s) => !s)}
+            className="mx-auto flex items-center gap-1 text-xs text-muted hover:text-fg cursor-pointer"
           >
-            {success ? "✓ สำเร็จ — กำลังเข้าสู่ระบบ..." : loading ? "กำลังตรวจสอบ..." : "ยืนยัน"}
+            <KeyRound className="h-3.5 w-3.5" /> เข้าสู่ระบบด้วยรหัสผ่าน (ผู้ดูแลระบบ)
+            <ChevronDown className={`h-3.5 w-3.5 transition ${showPassword ? "rotate-180" : ""}`} />
           </button>
-          <div className="flex items-center justify-between text-sm">
-            <button onClick={() => setStep("email")} className="inline-flex items-center gap-1 text-muted hover:text-fg cursor-pointer">
-              <ArrowLeft className="h-4 w-4" /> เปลี่ยนอีเมล
-            </button>
-            <button
-              disabled={cooldown > 0 || loading}
-              onClick={() => sendOtp()}
-              className="font-semibold text-primary disabled:text-muted cursor-pointer"
-            >
-              {cooldown > 0 ? `ส่งใหม่ใน ${cooldown}s` : "ส่งรหัสใหม่"}
-            </button>
-          </div>
+          {showPassword && (
+            <form onSubmit={loginPassword} className="anim-pop mt-4 space-y-3">
+              <input
+                className="input"
+                type="email"
+                required
+                placeholder="อีเมล"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <input
+                className="input"
+                type="password"
+                required
+                placeholder="รหัสผ่าน"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button className="btn-primary w-full" disabled={loading !== null}>
+                {loading === "password" ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
+              </button>
+            </form>
+          )}
         </div>
       )}
-
-      {step === "password" && (
-        <form onSubmit={loginPassword} className="space-y-4">
-          <div>
-            <label className="label">อีเมล</label>
-            <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">รหัสผ่าน</label>
-            <input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-          </div>
-          <button className="btn-primary w-full" disabled={loading}>
-            {loading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
-          </button>
-          <button type="button" onClick={() => setStep("email")} className="btn-ghost w-full">
-            <Mail className="h-4 w-4" /> ใช้ OTP ทางอีเมล
-          </button>
-        </form>
-      )}
-
-      {error && <p className="mt-4 rounded-xl bg-bad/10 px-3 py-2 text-center text-sm text-bad anim-shake">{error}</p>}
 
       <p className="mt-6 text-center text-sm text-muted">
         {mode === "login" ? (

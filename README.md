@@ -11,7 +11,7 @@
 | ส่วน | รายละเอียด |
 |---|---|
 | Guest | ดูคอร์สทั้งหมดและรายละเอียดได้โดยไม่ต้อง login ถ้ากดสมัคร/ใส่ตะกร้า ระบบจะพาไปหน้า login ก่อน |
-| Auth | สมัครและเข้าสู่ระบบด้วย **email + OTP 6 หลัก** (มีตัวเลือก login ด้วยรหัสผ่าน สำหรับ admin) |
+| Auth | **Google Login** (สมัคร/เข้าสู่ระบบคลิกเดียว) · admin เข้าด้วยอีเมล + รหัสผ่าน |
 | User | สมัครคอร์สทันที / ใส่ตะกร้าแล้ว checkout · หน้า "คอร์สของฉัน" มี filter (สถานะ / ระดับ / ค้นหา / เรียงลำดับ) |
 | เรียน | 🃏 Flashcards (พลิกการ์ด + ฟังเสียง) · 🔘 เลือกตอบ · ⌨️ พิมพ์ตอบ · 🧩 จับคู่ (จับเวลา) · ✍️ เติมคำ · 🏆 Final Exam |
 | Progress | 0–100% ต่อคอร์ส บทเรียนปลดล็อกทีละบท ต้องผ่าน Final Exam ≥ 80% (ตั้งค่าได้ต่อคอร์ส) จึงจะจบคอร์ส |
@@ -26,15 +26,12 @@
 2. ไปที่ **SQL Editor** แล้วรันไฟล์ตามลำดับนี้
    - `supabase/migrations/0001_init.sql` สำหรับ schema, RLS และ functions
    - `supabase/seed.sql` สำหรับคอร์สตัวอย่าง (ไม่บังคับ)
-3. **Authentication → Email Templates → Magic Link** เปลี่ยน template ให้ส่ง OTP เป็นตัวเลข:
-   ```html
-   <h2>รหัสเข้าสู่ระบบ Nihongo Go</h2>
-   <p>รหัส OTP ของคุณคือ: <strong style="font-size:24px">{{ .Token }}</strong></p>
-   <p>หรือคลิก <a href="{{ .ConfirmationURL }}">ลิงก์นี้</a></p>
-   ```
-   ทำแบบเดียวกันกับ template **Confirm signup** ด้วย
-4. **Authentication → URL Configuration** ตั้ง Site URL และเพิ่ม Redirect URL `http://localhost:3000/auth/callback` (ตอน deploy ให้เพิ่มโดเมนของ Vercel ด้วย)
-5. (แนะนำ) **Authentication → SMTP Settings** ตั้ง SMTP ของตัวเอง เพราะ SMTP ที่ Supabase ให้มาส่งได้แค่ไม่กี่ฉบับต่อชั่วโมง ตัวเลือกฟรีมี [Resend](https://resend.com) (3,000 ฉบับ/เดือน) หรือ Gmail App Password
+3. **Google Login**
+   - Google Cloud Console → APIs & Services → Credentials → **Create OAuth client ID** (Web application)
+   - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`
+   - นำ Client ID / Secret ไปใส่ที่ Supabase → **Authentication → Sign In / Providers → Google** แล้วเปิดใช้งาน
+4. **Authentication → URL Configuration**: Site URL = โดเมน Vercel และเพิ่ม Redirect URL `https://<your-app>.vercel.app/auth/callback` กับ `http://localhost:3000/auth/callback` (หรือรัน `npm run configure:auth`)
+5. รัน `supabase/migrations/0002_google_profile.sql` ด้วย (ดึงชื่อ/รูปจาก Google)
 
 ### 2. ตั้งค่า env
 ```bash
@@ -49,7 +46,7 @@ npm run seed:admin   # สร้าง admin จาก ADMIN_EMAIL / ADMIN_PASSW
 npm run dev
 ```
 
-> **หมายเหตุ admin:** อีเมล `admin@admin.local` รับอีเมลจริงไม่ได้ จึงต้อง login ผ่านปุ่ม **"ใช้รหัสผ่านแทน"** ส่วน user ทั่วไปใช้ OTP ทางอีเมล
+> **หมายเหตุ admin:** `admin@admin.local` ไม่ใช่บัญชี Google จึงเข้าผ่าน **"เข้าสู่ระบบด้วยรหัสผ่าน (ผู้ดูแลระบบ)"** ในหน้า login ส่วน user ทั่วไปใช้ Google
 > ⚠️ ควรเปลี่ยนรหัสผ่าน admin หลัง deploy จริง
 
 ## ☁️ Deploy (ฟรี)
@@ -68,7 +65,7 @@ src/
 ├─ app/
 │  ├─ page.tsx                 # หน้ารวมคอร์ส (public)
 │  ├─ courses/[slug]/          # รายละเอียดคอร์ส + ปุ่มสมัคร/ใส่ตะกร้า
-│  ├─ login/ register/         # Email OTP
+│  ├─ login/ register/         # Google Login (+ รหัสผ่านสำหรับ admin)
 │  ├─ auth/callback|signout    # magic link fallback / logout
 │  ├─ cart/                    # ตะกร้า + checkout
 │  ├─ my-courses/              # คอร์สของฉัน + filter
