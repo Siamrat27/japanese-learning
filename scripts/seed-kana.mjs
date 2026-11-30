@@ -1,0 +1,249 @@
+// สร้างคอร์สฮิรางานะ/คาตาคานะแบบครบทุกตัว (แทนที่บทเรียนเดิมของ 2 คอร์ส)
+// ใช้: npm run seed:kana          (อ่านค่าจาก .env.local)
+//      npm run seed:kana -- --dry (แสดงสรุปโดยไม่เขียน database)
+import { createClient } from "@supabase/supabase-js";
+import { ALT, BASIC, HIRA_SPECIAL, KATA_SPECIAL, VOICED, YOON } from "./kana-data.mjs";
+
+const DRY = process.argv.includes("--dry");
+
+/* ---------- deterministic shuffle (ผลเหมือนเดิมทุกครั้งที่รัน) ---------- */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const shuffle = (arr, r) => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const pick = (pool, n, r, exclude) => shuffle(pool.filter((x) => !exclude(x)), r).slice(0, n);
+const uniqBy = (arr, key) => [...new Map(arr.map((x) => [key(x), x])).values()];
+const accept = (ro) => ALT[ro] ?? [];
+const isRare = (ex) => /ใช้น้อย|พบน้อย/.test(ex[2]);
+
+/* ---------- part สำหรับแถวตัวอักษร ---------- */
+function rowPart({ row, script, learned, learnedChars, r, xp, label }) {
+  const items = row.items.map(([ro, th, h, k, hw, kw]) => ({ ro, th, ch: script === "hira" ? h : k, ex: script === "hira" ? hw : kw }));
+  items.forEach((it) => [...it.ch].forEach((c) => learnedChars.add(c)));
+  learned.push(...items);
+  const pool = uniqBy(learned, (x) => x.ch);
+
+  const sections = [];
+
+  // 1) การ์ด
+  sections.push({
+    type: "flashcards",
+    cards: items.map((it) => ({
+      front: it.ch,
+      reading: it.ro,
+      back: `อ่านว่า "${it.th}"`,
+      example: isRare(it.ex) ? it.ex[2] : `${it.ex[0]} (${it.ex[1]}) = ${it.ex[2]}`,
+    })),
+  });
+
+  // 2) จับคู่ ตัวอักษร ↔ romaji
+  if (items.length >= 2) sections.push({ type: "matching", pairs: items.map((it) => ({ left: it.ch, right: it.ro })) });
+
+  // 3) เลือกตอบ: ตัวอักษร → romaji และ romaji → ตัวอักษร
+  const mc = [];
+  for (const it of items) {
+    const wrongRo = pick(pool, 3, r, (x) => x.ro === it.ro).map((x) => x.ro);
+    mc.push({ prompt: `${it.ch} อ่านว่า?`, choices: shuffle([it.ro, ...wrongRo], r), answer: it.ro });
+    const wrongCh = pick(pool, 3, r, (x) => x.ro === it.ro).map((x) => x.ch);
+    mc.push({ prompt: `ตัวไหนอ่านว่า "${it.ro}"?`, choices: shuffle([it.ch, ...wrongCh], r), answer: it.ch });
+  }
+  sections.push({ type: "multiple_choice", questions: mc });
+
+  // 4) พิมพ์ romaji (ตัวอักษร + คำศัพท์ที่ใช้เฉพาะตัวที่เรียนแล้ว)
+  const typing = items.map((it) => ({ prompt: it.ch, answer: it.ro, accept: accept(it.ro), hint: it.th }));
+  for (const it of items) {
+    const [w, wr, mean] = it.ex;
+    if (isRare(it.ex) || w === it.ch || w.includes(" ")) continue;
+    if ([...w].every((c) => learnedChars.has(c))) typing.push({ prompt: `${w} (${mean})`, answer: wr, accept: [], hint: "" });
+  }
+  sections.push({ type: "typing", questions: typing });
+
+  return { title: `${label} ${script === "kata" ? toKata(row.title) : row.title}`, kind: "mixed", xp, content: { sections } };
+}
+
+/** แปลงฮิรางานะในข้อความเป็นคาตาคานะ (ぁ–ゖ → ァ–ヶ) */
+const toKata = (s) => s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+
+/* ---------- part พิเศษ (คำศัพท์) ---------- */
+function specialPart(sp, r, xp) {
+  const words = sp.words.map(([w, ro, mean, note, alt = []]) => ({ w, ro, mean, note, alt }));
+  return {
+    title: `ตัวพิเศษ: ${sp.title}`,
+    kind: "mixed",
+    xp,
+    content: {
+      sections: [
+        {
+          type: "flashcards",
+          cards: [
+            { front: "💡", reading: "", back: sp.title, example: sp.note },
+            ...words.map((x) => ({ front: x.w, reading: x.ro, back: x.mean, example: x.note })),
+          ],
+        },
+        {
+          type: "multiple_choice",
+          questions: words.map((x) => ({
+            prompt: `${x.w} อ่านว่า?`,
+            choices: shuffle([x.ro, ...(sp.confuse[x.ro] ?? [])], r),
+            answer: x.ro,
+          })),
+        },
+        { type: "matching", pairs: shuffle(words, r).slice(0, 5).map((x) => ({ left: x.w, right: x.mean })) },
+        { type: "typing", questions: words.map((x) => ({ prompt: `${x.w} (${x.mean})`, answer: x.ro, accept: x.alt, hint: x.note })) },
+      ],
+    },
+  };
+}
+
+/* ---------- final exam ---------- */
+function finalExam(all, specials, r) {
+  const pool = uniqBy(all, (x) => x.ch);
+  const chosen = shuffle(pool, r).slice(0, 16);
+  const questions = chosen.map((it, i) =>
+    i < 11
+      ? { type: "mc", prompt: `${it.ch} อ่านว่า?`, choices: shuffle([it.ro, ...pick(pool, 3, r, (x) => x.ro === it.ro).map((x) => x.ro)], r), answer: it.ro }
+      : { type: "typing", prompt: `พิมพ์ romaji ของ ${it.ch}`, answer: it.ro, accept: accept(it.ro) },
+  );
+  const words = shuffle(specials.flatMap((s) => s.words), r).slice(0, 4);
+  for (const [w, ro, mean, , alt = []] of words) questions.push({ type: "typing", prompt: `พิมพ์ romaji ของ ${w} (${mean})`, answer: ro, accept: alt });
+  return { title: "Final Exam", kind: "final_exam", xp: 100, content: { questions: shuffle(questions, r) } };
+}
+
+/* ---------- build course ---------- */
+function buildCourse(script) {
+  const r = rng(script === "hira" ? 2026 : 3036);
+  const learned = [];
+  const learnedChars = new Set();
+  const parts = [];
+  BASIC.forEach((row) => parts.push(rowPart({ row, script, learned, learnedChars, r, xp: 10, label: "เซอิอง ·" })));
+  VOICED.forEach((row) => parts.push(rowPart({ row, script, learned, learnedChars, r, xp: 10, label: "เสียงขุ่น ·" })));
+  YOON.forEach((row) => parts.push(rowPart({ row, script, learned, learnedChars, r, xp: 15, label: "โยอง ·" })));
+  const specials = script === "hira" ? HIRA_SPECIAL : KATA_SPECIAL;
+  specials.forEach((sp) => parts.push(specialPart(sp, r, 20)));
+  parts.push(finalExam(learned, specials, r));
+  return parts.map((p, i) => ({ ...p, position: i + 1 }));
+}
+
+const COURSES = [
+  {
+    slug: "hiragana-101",
+    script: "hira",
+    meta: {
+      title: "ฮิรางานะ ครบทุกตัว",
+      subtitle: "อ่าน-เขียนฮิรางานะทุกตัว ตั้งแต่ あ ถึง ん พร้อมตัวผสมและตัวพิเศษ",
+      description:
+        "คอร์สปูพื้นฐานฮิรางานะแบบครบถ้วน แบ่งเป็น part ตามแถวตัวอักษรจริง\n\n" +
+        "• เซอิอง 46 ตัว (แถว あ ถึง わ・を・ん)\n" +
+        "• เสียงขุ่น ゛ และเสียงกึ่งขุ่น ゜ (が ざ だ ば ぱ)\n" +
+        "• โยอง ตัวผสม ゃ ゅ ょ ครบ 11 แถว\n" +
+        "• ตัวพิเศษ: っ ตัวเล็ก, สระเสียงยาว, は へ を เมื่อเป็นคำช่วย\n\n" +
+        "ทุก part มีการ์ดพร้อมเสียง เกมจับคู่ เลือกตอบ และพิมพ์ romaji จบด้วย Final Exam",
+      emoji: "🌸",
+      level: "beginner",
+      tags: ["hiragana", "alphabet", "ฮิรางานะ"],
+      price: 0,
+      pass_score: 80,
+      is_published: true,
+    },
+  },
+  {
+    slug: "katakana-101",
+    script: "kata",
+    meta: {
+      title: "คาตาคานะ ครบทุกตัว",
+      subtitle: "คาตาคานะทุกตัว พร้อมเสียงพิเศษสำหรับคำต่างประเทศ",
+      description:
+        "คอร์สคาตาคานะแบบครบถ้วน ตัวอักษรที่ใช้เขียนคำยืมจากภาษาต่างประเทศ แบ่ง part ตามแถวตัวอักษรจริง\n\n" +
+        "• เซอิอง 46 ตัว (แถว ア ถึง ワ・ヲ・ン)\n" +
+        "• เสียงขุ่น ゛ และเสียงกึ่งขุ่น ゜ (ガ ザ ダ バ パ)\n" +
+        "• โยอง ตัวผสม ャ ュ ョ ครบ 11 แถว\n" +
+        "• ตัวพิเศษ: ー เสียงยาว, ッ ตัวเล็ก, เสียงพิเศษ ファ ティ ウィ シェ ヴ ฯลฯ\n\n" +
+        "เรียนผ่านคำศัพท์จริง เช่น コーヒー ケーキ テレビ จบด้วย Final Exam",
+      emoji: "🗻",
+      level: "beginner",
+      tags: ["katakana", "alphabet", "คาตาคานะ"],
+      price: 0,
+      pass_score: 80,
+      is_published: true,
+    },
+  },
+];
+
+/* ---------- run ---------- */
+const built = COURSES.map((c) => ({ ...c, parts: buildCourse(c.script) }));
+for (const c of built) {
+  const acts = c.parts.reduce((n, p) => n + (p.content.sections?.length ?? 1), 0);
+  const items = c.parts.reduce(
+    (n, p) => n + (p.content.sections ?? [p.content]).reduce((m, s) => m + (s.cards ?? s.pairs ?? s.questions ?? []).length, 0),
+    0,
+  );
+  console.log(`${c.slug}: ${c.parts.length} parts · ${acts} กิจกรรม · ${items} รายการ`);
+  for (const p of c.parts) console.log(`   ${String(p.position).padStart(2)}. ${p.title}`);
+}
+/* ---------- ตรวจความถูกต้องของข้อมูลก่อนเขียน ---------- */
+const problems = [];
+for (const c of built)
+  for (const p of c.parts) {
+    const where = `${c.slug} #${p.position} ${p.title}`;
+    const qs = p.kind === "final_exam" ? p.content.questions : p.content.sections.flatMap((s) => (s.type === "multiple_choice" ? s.questions : []));
+    for (const q of qs) {
+      if (q.type === "typing") continue;
+      if (!q.choices.includes(q.answer)) problems.push(`${where}: คำตอบไม่อยู่ในตัวเลือก (${q.prompt})`);
+      if (new Set(q.choices).size !== q.choices.length) problems.push(`${where}: ตัวเลือกซ้ำ (${q.prompt})`);
+      if (q.choices.length < 2) problems.push(`${where}: ตัวเลือกน้อยเกินไป (${q.prompt})`);
+    }
+    for (const s of p.content.sections ?? []) {
+      if (s.type === "matching" && new Set(s.pairs.map((x) => x.right)).size !== s.pairs.length)
+        problems.push(`${where}: คู่ฝั่งขวาซ้ำกัน`);
+      if (s.type === "typing") s.questions.forEach((q) => !q.answer && problems.push(`${where}: typing ไม่มีคำตอบ`));
+    }
+  }
+if (problems.length) {
+  console.error("❌ พบปัญหาในข้อมูล:\n" + problems.join("\n"));
+  process.exit(1);
+}
+console.log("✔ ตรวจข้อมูลผ่าน: ตัวเลือกครบ ไม่ซ้ำ คำตอบถูกต้องทุกข้อ");
+if (DRY) {
+  const sample = built[1].parts[15].content.sections;
+  console.log("\nตัวอย่าง katakana #16:", JSON.stringify(sample.find((s) => s.type === "multiple_choice").questions.slice(0, 2)));
+  console.log("ตัวอย่าง hiragana #4 typing:", JSON.stringify(built[0].parts[3].content.sections.find((s) => s.type === "typing").questions));
+  process.exit(0);
+}
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !key) {
+  console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
+  process.exit(1);
+}
+const sb = createClient(url, key, { auth: { persistSession: false } });
+
+for (const c of built) {
+  const { data: course, error: upErr } = await sb
+    .from("courses")
+    .upsert({ slug: c.slug, ...c.meta }, { onConflict: "slug" })
+    .select("id")
+    .single();
+  if (upErr) throw upErr;
+
+  const { error: delErr } = await sb.from("lessons").delete().eq("course_id", course.id);
+  if (delErr) throw delErr;
+
+  const { error: insErr } = await sb.from("lessons").insert(c.parts.map((p) => ({ ...p, course_id: course.id })));
+  if (insErr) throw insErr;
+  console.log(`✔ ${c.slug}: บันทึก ${c.parts.length} parts แล้ว`);
+}

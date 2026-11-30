@@ -9,7 +9,8 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "seed:admin": "node --env-file=.env.local scripts/seed-admin.mjs",
-    "configure:auth": "node --env-file=.env.local scripts/configure-auth.mjs"
+    "configure:auth": "node --env-file=.env.local scripts/configure-auth.mjs",
+    "seed:kana": "node --env-file=.env.local scripts/seed-kana.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

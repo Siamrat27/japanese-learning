@@ -43,6 +43,7 @@ cp .env.example .env.local
 ```bash
 npm install
 npm run seed:admin   # สร้าง admin จาก ADMIN_EMAIL / ADMIN_PASSWORD ใน .env.local
+npm run seed:kana    # สร้างคอร์สฮิรางานะ/คาตาคานะครบทุกตัว (แทนที่บทเรียนเดิมของ 2 คอร์สนี้)
 npm run dev
 ```
 
