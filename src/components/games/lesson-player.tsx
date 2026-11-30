@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { KIND_META, toSections, type FinalExamContent, type Lesson, type Section } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { completeLesson, type ExamResult } from "@/lib/actions/learn";
+import { completeLesson, type ExamResult, type XpChange } from "@/lib/actions/learn";
+import { levelOf } from "@/lib/level";
+import { LevelBar } from "../level";
 import { ProgressBar } from "../progress";
 import { Stars } from "../stars";
 import { Petals } from "./shared";
@@ -16,8 +18,8 @@ import { FillBlank } from "./fill-blank";
 import { FinalExam } from "./final-exam";
 
 type Done =
-  | { kind: "lesson"; score: number; progress?: number; error?: string }
-  | { kind: "exam"; result: ExamResult }
+  | ({ kind: "lesson"; score: number; progress?: number; error?: string } & Partial<XpChange>)
+  | ({ kind: "exam"; result: ExamResult } & XpChange)
   | { kind: "error"; error: string };
 
 const LESSON_PASS = 60; // ต้องได้ >= 60% ถึงนับว่าบทนี้ผ่าน (ตรงกับ complete_lesson ใน DB)
@@ -40,7 +42,7 @@ export function LessonPlayer({
   const finishLesson = async (score: number) => {
     setDone({ kind: "lesson", score });
     const r = await completeLesson(lesson.id, score);
-    setDone({ kind: "lesson", score, progress: r.progress, error: r.error });
+    setDone({ kind: "lesson", score, progress: r.progress, error: r.error, xpBefore: r.xpBefore, xpAfter: r.xpAfter });
     router.refresh();
   };
 
@@ -59,7 +61,7 @@ export function LessonPlayer({
         content={lesson.content as FinalExamContent}
         passScore={passScore}
         onResult={(r) => {
-          setDone("error" in r ? { kind: "error", error: r.error } : { kind: "exam", result: r });
+          setDone("error" in r ? { kind: "error", error: r.error } : { kind: "exam", ...r });
           router.refresh();
         }}
       />
@@ -178,10 +180,14 @@ function ResultScreen({
   const progress = done.kind === "exam" ? done.result.progress : done.progress;
   const error = done.kind === "lesson" ? done.error : undefined;
   const courseDone = progress === 100;
+  const xpBefore = done.xpBefore;
+  const xpAfter = done.xpAfter;
+  const gained = xpBefore != null && xpAfter != null ? xpAfter - xpBefore : 0;
+  const leveledUp = gained > 0 && levelOf(xpAfter!).level > levelOf(xpBefore!).level;
 
   return (
     <div className="card anim-pop relative overflow-hidden p-8 text-center">
-      {passed && <Petals count={courseDone ? 60 : 28} />}
+      {passed && <Petals count={courseDone || leveledUp ? 60 : 28} />}
       <div className="text-7xl">{courseDone ? "🎓" : passed ? "🎉" : "💪"}</div>
       <h2 className="mt-3 text-3xl font-extrabold">
         {courseDone ? "ยินดีด้วย! คุณเรียนจบคอร์สแล้ว" : passed ? "ผ่านแล้ว! よくできました" : "ยังไม่ผ่าน ลองอีกครั้งนะ"}
@@ -202,7 +208,19 @@ function ResultScreen({
           {!passed && <p className="mt-2 text-sm text-muted">ตอบถูกยังไม่ถึงเกณฑ์ ต้องได้อย่างน้อย 1 ดาว</p>}
         </>
       )}
-      {passed && <div className="chip mt-3">+{xp} XP</div>}
+      {gained > 0 && <div className="chip anim-pop mt-3">+{gained} XP</div>}
+      {passed && gained === 0 && xpAfter != null && <p className="mt-2 text-xs text-muted">ผ่านบทนี้ไปแล้ว ทำซ้ำไม่ได้ XP เพิ่ม</p>}
+
+      {xpAfter != null && (
+        <div className="mx-auto mt-5 max-w-xs rounded-2xl border border-border bg-bg-2/50 p-3 text-left">
+          {leveledUp && (
+            <div className="anim-pop mb-2 text-center text-sm font-extrabold text-orange-500">
+              🎊 LEVEL UP! ขึ้นเป็น Lv.{levelOf(xpAfter).level}
+            </div>
+          )}
+          <LevelBar xp={xpAfter} compact />
+        </div>
+      )}
 
       {progress != null && (
         <div className="mx-auto mt-6 max-w-xs text-left">

@@ -56,6 +56,7 @@ export async function Navbar() {
                 name={profile?.display_name ?? user.email ?? "User"}
                 email={user.email ?? ""}
                 avatarUrl={profile?.avatar_url ?? null}
+                xp={profile?.xp ?? 0}
                 isAdmin={profile?.role === "admin"}
               />
             </>

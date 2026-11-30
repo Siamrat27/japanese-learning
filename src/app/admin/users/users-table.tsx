@@ -5,6 +5,7 @@ import { Search, Trash2 } from "lucide-react";
 import { deleteUser, setUserActive, setUserRole } from "@/lib/actions/admin";
 import type { Profile, Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { levelOf } from "@/lib/level";
 
 export function UsersTable({ users, enrollCounts, meId }: { users: Profile[]; enrollCounts: Record<string, number>; meId: string }) {
   const [q, setQ] = useState("");
@@ -42,6 +43,7 @@ export function UsersTable({ users, enrollCounts, meId }: { users: Profile[]; en
             <tr>
               <th className="p-3">ผู้ใช้</th>
               <th className="p-3">Role</th>
+              <th className="p-3 text-center">Level</th>
               <th className="p-3 text-center">คอร์ส</th>
               <th className="p-3">สถานะ</th>
               <th className="p-3">สมัครเมื่อ</th>
@@ -69,6 +71,10 @@ export function UsersTable({ users, enrollCounts, meId }: { users: Profile[]; en
                       <option value="user">user</option>
                       <option value="admin">admin</option>
                     </select>
+                  </td>
+                  <td className="p-3 text-center">
+                    <span className="font-bold">Lv.{levelOf(u.xp ?? 0).level}</span>
+                    <span className="block text-[11px] text-muted">{u.xp ?? 0} XP</span>
                   </td>
                   <td className="p-3 text-center">{enrollCounts[u.id] ?? 0}</td>
                   <td className="p-3">
@@ -100,7 +106,7 @@ export function UsersTable({ users, enrollCounts, meId }: { users: Profile[]; en
             })}
             {list.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-muted">
+                <td colSpan={7} className="p-8 text-center text-muted">
                   ไม่พบผู้ใช้
                 </td>
               </tr>

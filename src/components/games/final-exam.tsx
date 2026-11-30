@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import type { FinalExamContent } from "@/lib/types";
-import { submitExam, type ExamResult } from "@/lib/actions/learn";
+import { submitExam, type ExamResult, type XpChange } from "@/lib/actions/learn";
 import { cn } from "@/lib/utils";
 import { GameHeader } from "./shared";
 
@@ -15,7 +15,7 @@ export function FinalExam({
   lessonId: string;
   content: FinalExamContent;
   passScore: number;
-  onResult: (r: ExamResult | { error: string }) => void;
+  onResult: (r: ({ result: ExamResult } & XpChange) | { error: string }) => void;
 }) {
   const questions = content.questions ?? [];
   const [i, setI] = useState(-1); // -1 = intro
@@ -47,7 +47,7 @@ export function FinalExam({
   const submit = () =>
     start(async () => {
       const r = await submitExam(lessonId, answers);
-      onResult("result" in r && r.result ? r.result : { error: r.error ?? "unknown error" });
+      onResult("result" in r && r.result ? { result: r.result, xpBefore: r.xpBefore, xpAfter: r.xpAfter } : { error: r.error ?? "unknown error" });
     });
 
   return (

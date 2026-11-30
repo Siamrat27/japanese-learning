@@ -27,6 +27,7 @@ export interface Profile {
   avatar_url: string | null;
   role: Role;
   is_active: boolean;
+  xp: number;
   theme: ThemePref;
   created_at: string;
 }

@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getCatalog } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 import { MyCoursesList, type MyCourse } from "./my-courses-list";
+import { LevelBar } from "@/components/level";
 
 export const metadata = { title: "คอร์สของฉัน" };
 
@@ -37,10 +38,13 @@ export default async function MyCoursesPage({ searchParams }: { searchParams: Pr
           🎉 ลงทะเบียนสำเร็จ! เริ่มเรียนได้เลย
         </div>
       )}
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-3xl font-extrabold">คอร์สของฉัน</h1>
           <p className="text-muted">สวัสดี {profile.display_name} 👋 วันนี้เรียนอะไรดี?</p>
+        </div>
+        <div className="card w-full p-4 lg:w-72">
+          <LevelBar xp={profile.xp ?? 0} />
         </div>
         <div className="grid grid-cols-3 gap-3">
           {[
